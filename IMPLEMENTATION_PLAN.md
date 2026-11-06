@@ -18,9 +18,9 @@ Phase 1 (build script + stub macro) is in place. Below is what comes next.
       connect to a local Simcenter STAR-CCM+ install and run a build: confirmed
       executable paths, license server notes if needed, and what a successful first
       run looks like.
-- [ ] **Configure access to an MCP server** for STAR-CCM+ API/documentation lookup
+- [x] **Configure access to an MCP server** for STAR-CCM+ API/documentation lookup
       (per the "Where the STAR knowledge comes from" section of the plan).
-- [ ] **Document adding the MCP server** - how another engineer or the LLM connects
+- [x] **Document adding the MCP server** - how another engineer or the LLM connects
       to it (config location, auth if any), so this isn't tribal knowledge.
 - [ ] Settle multi-file macro compilation (source path / classpath / build step) -
       blocks the `engine/` + `common/` folder structure.

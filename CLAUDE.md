@@ -15,6 +15,10 @@ is a build product, rebuilt on demand, never edited by hand. Phase 1 only - see
   without discussing it first - this repo is still phase 1.
 - Never commit or push changes unless explicitly asked.
 
+### Development rules
+- Before starting a task, give a short, high-level plan of the implementation.
+  Do the task only after User accepted the plan.
+
 ### Writing style
 - Write at 80% of the way to ASD-STE100: short sentences, simple words, one
   action per sentence, active voice.

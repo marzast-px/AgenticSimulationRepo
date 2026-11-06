@@ -36,6 +36,26 @@ After cloning this repo:
 2. Update your local VS Code settings. *(Provisional - revisit once sample
    `.vscode` settings are added to the repo.)*
 
+#### STAR-CCM+ MCP server 
+
+An MCP server gives an AI agent live access to the STAR-CCM+ user guide,
+Java API docs, and macro compile-checking. It lives in [Zephyr_MCP_Servers](https://github.com/PhysicsXLtd/Zephyr_MCP_Servers)
+
+Setup on a new machine:
+
+1. Clone the repo next to this one, then run `uv sync` inside it.
+2. Index a local STAR-CCM+ install (adjust the install root and version
+   for your machine):
+
+       STARCCM_MCP_INSTALL_ROOTS=/mnt/storage01/applications/Siemens \
+         uv run starccm-mcp-index all --version 21.04.007
+
+3. Generate `.vscode/mcp.json` from your `config/local.toml`:
+
+       python scripts/setup_mcp.py
+
+   Start the server from the VS Code MCP panel.
+
 ## Usage
 
 Build the baseline case:
