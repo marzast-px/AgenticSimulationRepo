@@ -1,0 +1,44 @@
+# Implementation Plan
+
+Lightweight, working list of next steps toward the channel-flow-demo described in
+[Sample Repository Set-up Channel Flow Demo.md](Sample%20Repository%20Set-up%20Channel%20Flow%20Demo.md).
+Not exhaustive - just enough to guide the next 10-15 steps. Check items off and
+add new ones as they come up; re-order freely.
+
+## Status
+Phase 1 (build script + stub macro) is in place. Below is what comes next.
+
+## Steps
+
+- [x] **Verify the basic build template** - run `scripts/build.py` against a real
+      STAR-CCM+ install, confirm `BuildTemplate1.java`'s `StarMacro` API calls
+      (`getActiveSimulation`, `saveState`, etc.) and the `-new -batch` flags actually
+      work as assumed (currently marked `UNVERIFIED` in the source).
+- [x] **Update setup / configuration docs** - expand the README with real steps to
+      connect to a local Simcenter STAR-CCM+ install and run a build: confirmed
+      executable paths, license server notes if needed, and what a successful first
+      run looks like.
+- [ ] **Configure access to an MCP server** for STAR-CCM+ API/documentation lookup
+      (per the "Where the STAR knowledge comes from" section of the plan).
+- [ ] **Document adding the MCP server** - how another engineer or the LLM connects
+      to it (config location, auth if any), so this isn't tribal knowledge.
+- [ ] Settle multi-file macro compilation (source path / classpath / build step) -
+      blocks the `engine/` + `common/` folder structure.
+**Test case generation** - define `Parameters`, `Regions`, `Continua` as the
+      first common modules, following the build-then-configure contract.
+- [ ] **Update AI instructions (`CLAUDE.md`)** based on what the above generation
+      step reveals about the real engine interface, API calls, and any corrections
+      to the guesses already flagged as `UNVERIFIED`/`to confirm`.
+
+- [ ] Set up reminder of the case: reports, Plots, Scenes, Geometry, Derived PArts ...
+- [ ] Add the smoke test (template builds on defaults, N iterations complete).
+- [ ] Add the first add-on, `WallYPlus`, with its on/off acceptance checks.
+- [ ] Add the regression test against `tests/reference_values/`.
+- [ ] Add `PressureDrop` add-on and the `channel_reynolds_sweep` scenario.
+- [ ] Write the HTML comparison report script and tag `v1.0.0`.
+
+
+
+--- TODO
+- build - use backup license
+- 

@@ -9,41 +9,43 @@ engine, scenarios, add-ons or telemetry exist yet - see
 [Sample Repository Set-up Channel Flow Demo.md](Sample%20Repository%20Set-up%20Channel%20Flow%20Demo.md)
 for the full plan.
 
-## Prerequisites
+## Setup
 
-- Python 3.11 or later (standard library only - nothing to `pip install`).
+### Prerequisites
+
+- Python 3.11+. Alternatively, you can use [uv](https://docs.astral.sh/uv/) for newer version of python e.g.:
+
+      uv run --python 3.12 python scripts/build.py --case config/channel_baseline.toml
+
 - A local STAR-CCM+ install.
   - **Windows**: typical path looks like
     `C:\Program Files\Siemens\<version>\STAR-CCM+<version>\star\bin\starccm+.exe`.
   - **Linux**: typical path looks like
     `/opt/siemens/<version>/STAR-CCM+<version>/star/bin/starccm+`.
-- Copy [`config/local.example.toml`](config/local.example.toml) to
-  `config/local.toml` and set `starccm.executable` to your actual path.
-  `config/local.toml` is gitignored; it is never committed.
 
-## Build
+### Initial configuration
+
+After cloning this repo:
+
+1. Set local configuration:
+  - copy [`config/local.example.toml`](config/local.example.toml) to
+   `config/local.toml`.
+  - Set `starccm.executable` in `config/local.toml` to the STAR-CCM+ path
+   on your machine 
+
+2. Update your local VS Code settings. *(Provisional - revisit once sample
+   `.vscode` settings are added to the repo.)*
+
+## Usage
+
+Build the baseline case:
 
     python scripts/build.py --case config/channel_baseline.toml
-
-Add `--dry-run` to print the STAR-CCM+ command without running it - this
-works even with no STAR-CCM+ installed, so it's a quick way to check your
-config.
 
 A successful build writes `results/channel_baseline/channel_baseline.sim`
 and `results/channel_baseline/build.log`.
 
-## Test
+## Development
 
-    python -m unittest
-
-The unit tests mock STAR-CCM+ entirely; they do not need an install.
-
-## Troubleshooting
-
-| Symptom | Likely cause |
-| --- | --- |
-| `STAR-CCM+ local config ... not found` | You haven't copied `config/local.example.toml` to `config/local.toml` yet. |
-| `STAR-CCM+ executable not found` | `starccm.executable` in `config/local.toml` is wrong, or STAR-CCM+ isn't installed at that path. |
-| `missing required key '...'` | `config/channel_baseline.toml` or `config/local.toml` is missing a field - the message names which one. |
-| `macro not found` | `build.macro` in the case config doesn't point at a real file. |
-| Build exits non-zero with no obvious STAR error | Check `results/<case>/build.log` for the full STAR-CCM+ output. |
+Placeholder - guidance on using this template as a starting point for your
+own simulation-as-code setup will go here.

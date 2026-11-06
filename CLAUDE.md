@@ -1,27 +1,28 @@
 # CLAUDE.md
 
-## What this repo is
+## Overview
 A minimal, public-safe STAR-CCM+ template demonstrating "simulation as code": the
 Java macro and the Python build script are the source of truth. The `.sim` file
-is a build product, rebuilt on demand, never edited by hand.
+is a build product, rebuilt on demand, never edited by hand. Phase 1 only - see
+`Sample Repository Set-up Channel Flow Demo.md` for the full plan.
 
-## Hard rules
+## Rules
+
+### Repo rules
 - Never hand-edit a `.sim` file. Never commit a `.sim` file.
 - Nothing under `results/` is committed; it is rebuilt by `scripts/build.py`.
-- `config/local.toml` holds your machine's STAR-CCM+ executable path and is
-  gitignored. Copy it from `config/local.example.toml`.
 - Do not add new top-level folders (engine, scenarios, add-ons, telemetry, ...)
   without discussing it first - this repo is still phase 1.
+- Never commit or push changes unless explicitly asked.
 
-## How to build
-    python scripts/build.py --case config/channel_baseline.toml
+### Writing style
+- Write at 80% of the way to ASD-STE100: short sentences, simple words, one
+  action per sentence, active voice.
+- Keep comments short, one line where possible.
+- A comment or doc line states the current step. It does not state the
+  change history - that belongs in the changelog.
 
-Add `--dry-run` to print the command STAR-CCM+ would run without executing it.
+## Documentation
+- Setup and usage: [README.md](README.md)
+- Full plan: [Sample Repository Set-up Channel Flow Demo.md](Sample%20Repository%20Set-up%20Channel%20Flow%20Demo.md)
 
-## How to test
-    python -m unittest
-
-## Current phase
-Phase 1 only: the build script and a minimal stub macro. No engine, common
-modules, scenarios, add-ons, run records or telemetry exist yet - see
-`Sample Repository Set-up Channel Flow Demo.md` for the full plan.
