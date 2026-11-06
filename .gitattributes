@@ -1,0 +1,5 @@
+# Force LF line endings for these text types, independent of git's core.autocrlf,
+# so Windows and Linux checkouts are byte-identical.
+*.java text eol=lf
+*.py   text eol=lf
+*.toml text eol=lf

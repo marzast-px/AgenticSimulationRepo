@@ -1,0 +1,7 @@
+[template]
+name = "channel_baseline"
+
+[build]
+macro = "java-template/BuildTemplate1.java"
+output_dir = "results/channel_baseline"
+# extra_args = []  # optional, passed through to STAR-CCM+ after the macro

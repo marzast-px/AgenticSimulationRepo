@@ -1,0 +1,9 @@
+# STAR-CCM+ build output - rebuilt by scripts/build.py, never committed
+*.sim
+results/
+
+# Machine-specific STAR-CCM+ path - copy config/local.example.toml to create this
+config/local.toml
+
+# Python
+__pycache__/

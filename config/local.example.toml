@@ -1,0 +1,10 @@
+# Copy this file to config/local.toml and set the real path for your machine.
+# config/local.toml is gitignored - it is never committed, since the path is
+# specific to this machine's STAR-CCM+ install.
+
+[starccm]
+# Windows example:
+# executable = "C:/Program Files/Siemens/19.06.009-R8/STAR-CCM+19.06.009-R8/star/bin/starccm+.exe"
+# Linux example:
+# executable = "/opt/siemens/19.06.009-R8/STAR-CCM+19.06.009-R8/star/bin/starccm+"
+executable = "/path/to/starccm+"
