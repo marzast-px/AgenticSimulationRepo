@@ -41,4 +41,8 @@ Phase 1 (build script + stub macro) is in place. Below is what comes next.
 
 --- TODO
 - build - use backup license
-- 
+- set-up settings.json repo for java
+- Agents config:
+-- Work implementation planner
+
+- single set-up script with ccm path
