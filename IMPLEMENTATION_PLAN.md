@@ -45,4 +45,4 @@ Phase 1 (build script + stub macro) is in place. Below is what comes next.
 - Agents config:
 -- Work implementation planner
 
-- single set-up script with ccm path
+- single set-up script with ccm pathI
