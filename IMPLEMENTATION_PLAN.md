@@ -46,3 +46,4 @@ Phase 1 (build script + stub macro) is in place. Below is what comes next.
 -- Work implementation planner
 
 - single set-up script with ccm pathI
+- tagging rules
