@@ -18,6 +18,10 @@ is a build product, rebuilt on demand, never edited by hand. Phase 1 only - see
 ### Development rules
 - Before starting a task, give a short, high-level plan of the implementation.
   Do the task only after User accepted the plan.
+- Implement every feature with the `plan-implementation` skill
+  (`/plan-implementation`). It uses one feature branch, one approved step at
+  a time, and a temporary plan file in `docs/plans/`. The plan file is
+  removed before the PR is merged.
 
 ### Writing style
 - Write at 80% of the way to ASD-STE100: short sentences, simple words, one
