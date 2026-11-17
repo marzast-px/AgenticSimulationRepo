@@ -50,11 +50,17 @@ Setup on a new machine:
        STARCCM_MCP_INSTALL_ROOTS=/mnt/storage01/applications/Siemens \
          uv run starccm-mcp-index all --version 21.04.007
 
-3. Generate `.vscode/mcp.json` from your `config/local.toml`:
+3. Generate the MCP configs from your `config/local.toml`:
 
        python scripts/setup_mcp.py
 
-   Start the server from the VS Code MCP panel.
+   This writes `.vscode/mcp.json` (VS Code) and `.mcp.json` (Claude Code).
+   Both files are gitignored.
+
+4. Start the server:
+   - VS Code: start it from the MCP panel.
+   - Claude Code: restart the session, then approve the `starccm` server
+     (or run `/mcp`).
 
 ## Usage
 
