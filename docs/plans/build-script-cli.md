@@ -2,7 +2,7 @@
 
 Branch: `feature/build-script-cli`
 Roadmap item: none
-Status: Step 0 of 4 - plan written, not started
+Status: Step 1 of 4 done - template moved
 
 ## Objective
 Replace the case-TOML workflow with one command:
@@ -32,7 +32,7 @@ one-line error that points to the README.
 - The macro still saves `simulation.sim`. The script renames it.
 
 ## Steps
-- [ ] **1. Move the template into its folder**
+- [x] **1. Move the template into its folder**
   - Changes: create `java-template/channel-flow-demo/`. Move
     `BuildTemplate1.java` and the case TOML (as `channel_flow_demo.toml`)
     into it. Fix paths in the TOML, old `build.py`, tests and docs.
@@ -62,6 +62,11 @@ one-line error that points to the README.
 - 2026-11-17 - Keep the `simulation.sim` rename in the script for now.
 - 2026-11-17 - Drop `extra_args` and the `[template]` table. `name` moves to
   `[build]`.
+- 2026-11-17 - Step 1: renamed the case to `channel_flow_demo` and its output
+  dir to `results/channel_flow_demo`. The TOML `macro` path is still
+  repo-root relative until step 2.
+- 2026-11-17 - Dev machine default `python` is 3.9. Run tests and builds with
+  `uv run --python 3.12 python ...`.
 
 ## PR notes
 - Breaking change: `--case`, `--local-config`, `--dry-run`, `--verbose` are

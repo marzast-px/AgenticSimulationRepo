@@ -15,7 +15,7 @@ for the full plan.
 
 - Python 3.11+. Alternatively, you can use [uv](https://docs.astral.sh/uv/) for newer version of python e.g.:
 
-      uv run --python 3.12 python scripts/build.py --case config/channel_baseline.toml
+      uv run --python 3.12 python scripts/build.py --case java-template/channel-flow-demo/channel_flow_demo.toml
 
 - A local STAR-CCM+ install.
   - **Windows**: typical path looks like
@@ -66,10 +66,10 @@ Setup on a new machine:
 
 Build the baseline case:
 
-    python scripts/build.py --case config/channel_baseline.toml
+    python scripts/build.py --case java-template/channel-flow-demo/channel_flow_demo.toml
 
-A successful build writes `results/channel_baseline/channel_baseline.sim`
-and `results/channel_baseline/build.log`.
+A successful build writes `results/channel_flow_demo/channel_flow_demo.sim`
+and `results/channel_flow_demo/build.log`.
 
 ## Development
 

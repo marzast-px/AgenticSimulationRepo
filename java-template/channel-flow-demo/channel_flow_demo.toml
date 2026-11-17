@@ -1,0 +1,7 @@
+[template]
+name = "channel_flow_demo"
+
+[build]
+macro = "java-template/channel-flow-demo/BuildTemplate1.java"
+output_dir = "results/channel_flow_demo"
+# extra_args = []  # optional, passed through to STAR-CCM+ after the macro

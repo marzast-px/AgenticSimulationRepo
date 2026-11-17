@@ -1,7 +1,7 @@
 """Build a STAR-CCM+ .sim file from a case config, in batch mode.
 
 Usage:
-    python scripts/build.py --case config/channel_baseline.toml [--dry-run]
+    python scripts/build.py --case java-template/channel-flow-demo/channel_flow_demo.toml [--dry-run]
 
 Standard library only - no third-party dependencies. Run from the repo root.
 """
@@ -64,7 +64,7 @@ def load_toml(path: Path, *, context: str) -> dict:
 
 
 def load_case_config(path: Path) -> CaseConfig:
-    """Read and validate a case config (e.g. config/channel_baseline.toml)."""
+    """Read and validate a case config (e.g. java-template/channel-flow-demo/channel_flow_demo.toml)."""
     context = f"case config {path}"
     data = load_toml(path, context=context)
     name = get_required(data, "template", "name", context=context)
