@@ -3,6 +3,17 @@
 Usage:
     python scripts/build.py <macro.java | case.toml> [--output-dir DIR]
 
+The input is a .java macro or a .toml case file. A case file has a [build]
+table with these keys:
+    macro       Required. Path to the macro, relative to the case file.
+    name        Optional. Names the default output dir. Default: macro name.
+    output_dir  Optional. Default: results/<name>.
+--output-dir beats output_dir, which beats the default. Other paths are
+relative to the current directory.
+
+STAR-CCM+ runs in the output dir. It writes simulation.sim and build.log
+there. The path to STAR-CCM+ comes from config/local.toml.
+
 Standard library only. Run it from any directory.
 """
 
@@ -26,7 +37,7 @@ LOCAL_CONFIG = REPO_ROOT / "config" / "local.toml"
 
 # Every error ends with one of these.
 SETUP_HINT = "See README.md, Setup."
-TROUBLESHOOTING_HINT = "See README.md, Troubleshooting."
+USAGE_HINT = "See README.md, Usage."
 
 
 class BuildError(Exception):
@@ -58,7 +69,7 @@ class SimulationTemplate:
         # Relative CLI paths resolve against the current directory.
         input_path = input_path.resolve()
         if not input_path.is_file():
-            raise BuildError(f"input file not found: {input_path}. {TROUBLESHOOTING_HINT}")
+            raise BuildError(f"input file not found: {input_path}. {USAGE_HINT}")
 
         # The file suffix decides where the macro and the settings come from.
         suffix = input_path.suffix.lower()
@@ -71,7 +82,7 @@ class SimulationTemplate:
         else:
             raise BuildError(
                 f"input must be a .java macro or a .toml case file, got: {input_path.name}. "
-                f"{TROUBLESHOOTING_HINT}"
+                f"{USAGE_HINT}"
             )
 
         # Pick the name and the output dir: CLI, then TOML, then default.
@@ -87,9 +98,9 @@ class SimulationTemplate:
     @staticmethod
     def _read_case_file(case_path: Path) -> dict:
         """Return the [build] table of a case file. It must name the macro."""
-        build = load_toml(case_path, "case file", TROUBLESHOOTING_HINT).get("build", {})
+        build = load_toml(case_path, "case file", USAGE_HINT).get("build", {})
         if "macro" not in build:
-            raise BuildError(f"missing key 'build.macro' in {case_path}. {TROUBLESHOOTING_HINT}")
+            raise BuildError(f"missing key 'build.macro' in {case_path}. {USAGE_HINT}")
         return build
 
     @staticmethod
@@ -97,7 +108,7 @@ class SimulationTemplate:
         """Return the macro named in a case file. Its path is relative to the case file."""
         macro = (case_path.parent / settings["macro"]).resolve()
         if not macro.is_file():
-            raise BuildError(f"macro not found: {macro} (from {case_path}). {TROUBLESHOOTING_HINT}")
+            raise BuildError(f"macro not found: {macro} (from {case_path}). {USAGE_HINT}")
         return macro
 
 
@@ -152,7 +163,7 @@ def check_build(template: SimulationTemplate, returncode: int) -> int:
     if returncode != 0:
         print(
             f"error: STAR-CCM+ exited with code {returncode}; see {template.log_path}. "
-            f"{TROUBLESHOOTING_HINT}",
+            f"{USAGE_HINT}",
             file=sys.stderr,
         )
         return 2
@@ -161,7 +172,7 @@ def check_build(template: SimulationTemplate, returncode: int) -> int:
     if not template.sim_path.is_file():
         print(
             f"error: STAR-CCM+ finished but {template.sim_path} is missing; "
-            f"see {template.log_path}. {TROUBLESHOOTING_HINT}",
+            f"see {template.log_path}. {USAGE_HINT}",
             file=sys.stderr,
         )
         return 2

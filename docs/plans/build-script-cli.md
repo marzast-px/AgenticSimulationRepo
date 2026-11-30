@@ -2,7 +2,7 @@
 
 Branch: `feature/build-script-cli`
 Roadmap item: none
-Status: Step 2 of 4 done - build.py refactored into SimulationTemplate
+Status: Step 3 of 4 done - README updated
 
 ## Objective
 Replace the case-TOML workflow with one command:
@@ -46,12 +46,13 @@ one-line error that points to the README.
     `results/BuildTemplate1/BuildTemplate1.sim`. A `.toml` input with
     `--output-dir` builds to that dir. A bad input prints a one-line error
     with the README pointer.
-- [ ] **3. Update the README**
-  - Changes: Usage for both inputs, TOML keys, precedence, path rules,
-    Troubleshooting list. Remove the `--case` example. Fix macro paths in
-    other docs.
-  - Verify: each README command runs as written. Each error message points
-    to a real README section.
+- [x] **3. Update the README**
+  - Changes: Usage shows two commands (CLI options, case file) with one
+    sentence on the difference. Details go in the `build.py` docstring.
+    Remove the `--case` example. Error pointers change from
+    `Troubleshooting` to `Usage`.
+  - Verify: both README commands run. Unit tests pass. Error messages point
+    to existing README headings.
 - [ ] **4. Clean up** - remove this plan file. No roadmap item to tick.
 
 ## Decisions log
@@ -85,6 +86,9 @@ one-line error that points to the README.
   executable and holds the STAR flags. `check_build` runs the exit-code and
   `simulation.sim` checks after the run. Side effect: a bad executable path
   leaves an empty output dir behind.
+- 2026-11-17 - Step 3 (user request): no Troubleshooting section and no
+  output description in the README. Errors now say `See README.md, Usage.`
+  (`USAGE_HINT`). Details moved to the `build.py` module docstring.
 
 ## PR notes
 - Breaking change: `--case`, `--local-config`, `--dry-run`, `--verbose` are
