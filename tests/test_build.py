@@ -1,5 +1,8 @@
-"""Unit tests for scripts/build.py. No STAR-CCM+ install required - subprocess is mocked."""
+"""Unit tests for scripts/build.py. No STAR-CCM+ install needed - subprocess is mocked."""
 
+import contextlib
+import io
+import os
 import sys
 import tempfile
 import unittest
@@ -22,171 +25,216 @@ class FakeProcess:
         return self.returncode
 
 
-def write(path: Path, text: str) -> None:
+def write(path: Path, text: str = "") -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(text, encoding="utf-8")
+    return path
 
 
-class LoadCaseConfigTests(unittest.TestCase):
-    def test_reads_valid_case_config(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            tmp_path = Path(tmp)
-            case_path = tmp_path / "case.toml"
-            write(
-                case_path,
-                """
-                [template]
-                name = "channel_baseline"
+class TempDirTestCase(unittest.TestCase):
+    """Runs each test inside an empty working directory (tmp/work)."""
 
-                [build]
-                macro = "java-template/BuildTemplate1.java"
-                output_dir = "results/channel_baseline"
-                """,
-            )
-            case = build.load_case_config(case_path)
-            self.assertEqual(case.name, "channel_baseline")
-            self.assertEqual(case.macro, Path("java-template/BuildTemplate1.java"))
-            self.assertEqual(case.output_dir, Path("results/channel_baseline"))
-            self.assertEqual(case.extra_args, [])
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name).resolve()
+        self.work = self.tmp / "work"
+        self.work.mkdir()
+        previous = os.getcwd()
+        os.chdir(self.work)
+        self.addCleanup(os.chdir, previous)
 
-    def test_missing_file_raises_config_error(self):
-        with self.assertRaises(build.ConfigError):
-            build.load_case_config(Path("does/not/exist.toml"))
+        self.macro = write(self.tmp / "templates" / "Macro1.java", "class Macro1 {}")
 
-    def test_missing_key_raises_config_error(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            case_path = Path(tmp) / "case.toml"
-            write(case_path, "[template]\nname = \"x\"\n")
-            with self.assertRaises(build.ConfigError):
-                build.load_case_config(case_path)
-
-
-class LoadLocalConfigTests(unittest.TestCase):
-    def test_reads_valid_local_config(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            local_path = Path(tmp) / "local.toml"
-            write(local_path, '[starccm]\nexecutable = "/opt/starccm+/starccm+"\n')
-            local = build.load_local_config(local_path)
-            self.assertEqual(local.executable, Path("/opt/starccm+/starccm+"))
-
-    def test_missing_file_raises_config_error(self):
-        with self.assertRaises(build.ConfigError):
-            build.load_local_config(Path("does/not/exist.toml"))
-
-
-class BuildCommandTests(unittest.TestCase):
-    def test_flag_order(self):
-        executable = Path("/bin/starccm+")
-        macro = Path("/repo/macro.java")
-        command = build.build_command(executable, macro, [])
-        self.assertEqual(command, [str(executable), "-new", "-batch", str(macro)])
-
-    def test_extra_args_appended(self):
-        command = build.build_command(Path("/bin/starccm+"), Path("/repo/macro.java"), ["-power"])
-        self.assertEqual(command[-1], "-power")
-
-
-class MainTests(unittest.TestCase):
-    def _write_configs(self, tmp_path: Path, output_dir: Path):
-        macro_path = tmp_path / "java-template" / "BuildTemplate1.java"
-        write(macro_path, "public class BuildTemplate1 {}\n")
-
-        case_path = tmp_path / "config" / "case.toml"
-        write(
-            case_path,
-            f"""
-            [template]
-            name = "channel_baseline"
-
-            [build]
-            macro = "{macro_path.as_posix()}"
-            output_dir = "{output_dir.as_posix()}"
-            """,
+    def use_local_config(self, text=None) -> Path:
+        """Point build.LOCAL_CONFIG at a temp file. Default: a valid config."""
+        executable = write(self.tmp / "bin" / "starccm+")
+        path = write(
+            self.tmp / "local.toml",
+            f'[starccm]\nexecutable = "{executable.as_posix()}"\n' if text is None else text,
         )
+        patcher = mock.patch.object(build, "LOCAL_CONFIG", path)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return path
 
-        local_path = tmp_path / "config" / "local.toml"
-        write(local_path, '[starccm]\nexecutable = "/opt/starccm+/starccm+"\n')
 
-        return case_path, local_path
+class SimulationTemplateTests(TempDirTestCase):
+    def test_java_input_uses_defaults(self):
+        template = build.SimulationTemplate(self.macro, None)
+        self.assertEqual(template.macro, self.macro)
+        self.assertEqual(template.name, "Macro1")
+        self.assertEqual(template.output_dir, self.work / "results" / "Macro1")
 
-    def test_dry_run_exits_zero_without_running_starccm(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            tmp_path = Path(tmp)
-            output_dir = tmp_path / "results" / "channel_baseline"
-            case_path, local_path = self._write_configs(tmp_path, output_dir)
+    def test_creates_output_dir_and_sets_paths(self):
+        template = build.SimulationTemplate(self.macro, Path("out"))
+        self.assertTrue((self.work / "out").is_dir())
+        self.assertEqual(template.log_path, self.work / "out" / "build.log")
+        self.assertEqual(template.sim_path, self.work / "out" / "simulation.sim")
 
-            with mock.patch.object(build.subprocess, "Popen") as popen:
-                exit_code = build.main(
-                    ["--case", str(case_path), "--local-config", str(local_path), "--dry-run"]
-                )
-                popen.assert_not_called()
-            self.assertEqual(exit_code, 0)
+    def test_relative_java_input_resolves_against_pwd(self):
+        write(self.work / "Local.java")
+        template = build.SimulationTemplate(Path("Local.java"), None)
+        self.assertEqual(template.macro, self.work / "Local.java")
 
-    def test_successful_run_renames_sim_file(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            tmp_path = Path(tmp)
-            output_dir = tmp_path / "results" / "channel_baseline"
-            case_path, local_path = self._write_configs(tmp_path, output_dir)
+    def test_toml_input_reads_build_table(self):
+        case = write(
+            self.tmp / "templates" / "case.toml",
+            '[build]\nmacro = "Macro1.java"\nname = "demo"\noutput_dir = "out/demo"\n',
+        )
+        template = build.SimulationTemplate(case, None)
+        self.assertEqual(template.macro, self.macro)  # relative to the TOML folder
+        self.assertEqual(template.name, "demo")
+        self.assertEqual(template.output_dir, self.work / "out" / "demo")  # relative to PWD
 
-            def fake_popen(command, cwd, **kwargs):
-                # Simulate the macro saving "simulation.sim" in STAR's working directory.
-                write(Path(cwd) / "simulation.sim", "fake sim contents")
-                return FakeProcess(["STAR-CCM+ stub output\n"], 0)
+    def test_toml_without_name_or_output_dir_uses_defaults(self):
+        case = write(self.tmp / "templates" / "case.toml", '[build]\nmacro = "Macro1.java"\n')
+        template = build.SimulationTemplate(case, None)
+        self.assertEqual(template.name, "Macro1")
+        self.assertEqual(template.output_dir, self.work / "results" / "Macro1")
 
-            with mock.patch.object(build.subprocess, "Popen", side_effect=fake_popen):
-                exit_code = build.main(["--case", str(case_path), "--local-config", str(local_path)])
+    def test_cli_output_dir_beats_toml(self):
+        case = write(
+            self.tmp / "templates" / "case.toml",
+            '[build]\nmacro = "Macro1.java"\noutput_dir = "from_toml"\n',
+        )
+        template = build.SimulationTemplate(case, Path("from_cli"))
+        self.assertEqual(template.output_dir, self.work / "from_cli")
 
-            self.assertEqual(exit_code, 0)
-            self.assertTrue((output_dir / "channel_baseline.sim").exists())
-            self.assertTrue((output_dir / "build.log").exists())
+    def test_toml_without_macro_names_the_key(self):
+        case = write(self.tmp / "case.toml", '[build]\nname = "x"\n')
+        with self.assertRaisesRegex(build.BuildError, r"build\.macro"):
+            build.SimulationTemplate(case, None)
 
-    def test_nonzero_starccm_exit_is_reported(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            tmp_path = Path(tmp)
-            output_dir = tmp_path / "results" / "channel_baseline"
-            case_path, local_path = self._write_configs(tmp_path, output_dir)
+    def test_toml_with_missing_macro_file(self):
+        case = write(self.tmp / "case.toml", '[build]\nmacro = "nope.java"\n')
+        with self.assertRaisesRegex(build.BuildError, "macro not found"):
+            build.SimulationTemplate(case, None)
 
-            with mock.patch.object(
-                build.subprocess, "Popen",
-                side_effect=lambda command, cwd, **kwargs: FakeProcess(["error\n"], 1),
-            ):
-                exit_code = build.main(["--case", str(case_path), "--local-config", str(local_path)])
-            self.assertEqual(exit_code, 2)
+    def test_invalid_toml(self):
+        case = write(self.tmp / "case.toml", "this is = = not toml")
+        with self.assertRaisesRegex(build.BuildError, "not valid TOML"):
+            build.SimulationTemplate(case, None)
 
-    def test_missing_sim_after_success_is_reported(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            tmp_path = Path(tmp)
-            output_dir = tmp_path / "results" / "channel_baseline"
-            case_path, local_path = self._write_configs(tmp_path, output_dir)
+    def test_unknown_suffix(self):
+        other = write(self.tmp / "notes.txt")
+        with self.assertRaisesRegex(build.BuildError, r"\.java macro or a \.toml"):
+            build.SimulationTemplate(other, None)
 
-            with mock.patch.object(
-                build.subprocess, "Popen",
-                side_effect=lambda command, cwd, **kwargs: FakeProcess(["ok\n"], 0),
-            ):
-                exit_code = build.main(["--case", str(case_path), "--local-config", str(local_path)])
-            self.assertEqual(exit_code, 2)
+    def test_missing_input_file(self):
+        with self.assertRaisesRegex(build.BuildError, "input file not found"):
+            build.SimulationTemplate(Path("missing.java"), None)
 
-    def test_executable_not_found_is_reported(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            tmp_path = Path(tmp)
-            output_dir = tmp_path / "results" / "channel_baseline"
-            case_path, local_path = self._write_configs(tmp_path, output_dir)
+    def test_errors_point_to_readme(self):
+        with self.assertRaisesRegex(build.BuildError, "README.md"):
+            build.SimulationTemplate(Path("missing.java"), None)
 
-            with mock.patch.object(build.subprocess, "Popen", side_effect=FileNotFoundError):
-                exit_code = build.main(["--case", str(case_path), "--local-config", str(local_path)])
-            self.assertEqual(exit_code, 1)
 
-    def test_missing_local_config_key_is_reported(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            tmp_path = Path(tmp)
-            output_dir = tmp_path / "results" / "channel_baseline"
-            case_path, _ = self._write_configs(tmp_path, output_dir)
+class LoadExecutableTests(TempDirTestCase):
+    def test_valid_config(self):
+        self.use_local_config()
+        self.assertEqual(build.load_executable(), self.tmp / "bin" / "starccm+")
 
-            bad_local_path = tmp_path / "config" / "bad_local.toml"
-            write(bad_local_path, "[starccm]\n")
+    def test_missing_config_file(self):
+        with mock.patch.object(build, "LOCAL_CONFIG", self.tmp / "none.toml"):
+            with self.assertRaisesRegex(build.BuildError, "README.md, Setup"):
+                build.load_executable()
 
-            exit_code = build.main(["--case", str(case_path), "--local-config", str(bad_local_path)])
-            self.assertEqual(exit_code, 1)
+    def test_missing_key(self):
+        self.use_local_config("[starccm]\n")
+        with self.assertRaisesRegex(build.BuildError, r"starccm\.executable"):
+            build.load_executable()
+
+    def test_executable_not_found(self):
+        self.use_local_config('[starccm]\nexecutable = "/no/such/starccm+"\n')
+        with self.assertRaisesRegex(build.BuildError, "executable not found"):
+            build.load_executable()
+
+
+class MainTests(TempDirTestCase):
+    def setUp(self):
+        super().setUp()
+        self.use_local_config()
+
+    def run_main(self, argv, popen):
+        """Run main() with Popen mocked. Return (exit code, stderr text)."""
+        err = io.StringIO()
+        with mock.patch.object(build.subprocess, "Popen", side_effect=popen):
+            with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+                return build.main(argv), err.getvalue()
+
+    @staticmethod
+    def saving_popen(returncode=0):
+        """Fake STAR-CCM+: the macro saves simulation.sim in the working directory."""
+
+        def popen(command, cwd, **kwargs):
+            if returncode == 0:
+                write(Path(cwd) / "simulation.sim", "fake sim")
+            return FakeProcess(["STAR output\n"], returncode)
+
+        return popen
+
+    def test_java_input_builds_sim_and_log(self):
+        out = self.tmp / "out"
+        code, _ = self.run_main([str(self.macro), "--output-dir", str(out)], self.saving_popen())
+        self.assertEqual(code, 0)
+        self.assertTrue((out / "simulation.sim").is_file())
+        self.assertIn("STAR output", (out / "build.log").read_text(encoding="utf-8"))
+
+    def test_toml_name_sets_default_output_dir(self):
+        case = write(
+            self.tmp / "templates" / "case.toml",
+            '[build]\nmacro = "Macro1.java"\nname = "demo"\n',
+        )
+        code, _ = self.run_main([str(case)], self.saving_popen())
+        self.assertEqual(code, 0)
+        self.assertTrue((self.work / "results" / "demo" / "simulation.sim").is_file())
+
+    def test_star_command_line(self):
+        seen = {}
+
+        def popen(command, cwd, **kwargs):
+            seen["command"], seen["cwd"] = command, Path(cwd)
+            return self.saving_popen()(command, cwd)
+
+        out = self.tmp / "out"
+        self.run_main([str(self.macro), "--output-dir", str(out)], popen)
+        executable, *flags = seen["command"]
+        self.assertEqual(flags, ["-new", "-batch", str(self.macro)])
+        self.assertEqual(seen["cwd"], out)
+
+    def test_setup_error_exits_one_with_readme_pointer(self):
+        code, err = self.run_main(["missing.java"], self.saving_popen())
+        self.assertEqual(code, 1)
+        self.assertIn("error:", err)
+        self.assertIn("README.md", err)
+
+    def test_nonzero_star_exit_exits_two(self):
+        out = self.tmp / "out"
+        code, err = self.run_main(
+            [str(self.macro), "--output-dir", str(out)], self.saving_popen(returncode=1)
+        )
+        self.assertEqual(code, 2)
+        self.assertIn("build.log", err)
+        self.assertIn("README.md", err)
+
+    def test_missing_sim_after_success_exits_two(self):
+        popen = lambda command, cwd, **kwargs: FakeProcess(["ok\n"], 0)
+        code, err = self.run_main([str(self.macro), "--output-dir", str(self.tmp / "out")], popen)
+        self.assertEqual(code, 2)
+        self.assertIn("simulation.sim", err)
+
+    def test_missing_executable_exits_one(self):
+        self.use_local_config('[starccm]\nexecutable = "/no/such/starccm+"\n')
+        code, err = self.run_main([str(self.macro), "--output-dir", str(self.tmp / "out")], self.saving_popen())
+        self.assertEqual(code, 1)
+        self.assertIn("executable not found", err)
+
+    def test_cannot_start_star_exits_one(self):
+        popen = mock.Mock(side_effect=PermissionError("denied"))
+        code, err = self.run_main([str(self.macro), "--output-dir", str(self.tmp / "out")], popen)
+        self.assertEqual(code, 1)
+        self.assertIn("cannot start STAR-CCM+", err)
 
 
 if __name__ == "__main__":

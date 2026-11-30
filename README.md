@@ -9,41 +9,76 @@ engine, scenarios, add-ons or telemetry exist yet - see
 [Sample Repository Set-up Channel Flow Demo.md](Sample%20Repository%20Set-up%20Channel%20Flow%20Demo.md)
 for the full plan.
 
-## Prerequisites
+## Setup
 
-- Python 3.11 or later (standard library only - nothing to `pip install`).
+### Prerequisites
+
+- Python 3.11+. Alternatively, you can use [uv](https://docs.astral.sh/uv/) for newer version of python e.g.:
+
+      uv run --python 3.12 python scripts/build.py java-template/channel-flow-demo/channel_flow_demo.toml
+
 - A local STAR-CCM+ install.
   - **Windows**: typical path looks like
     `C:\Program Files\Siemens\<version>\STAR-CCM+<version>\star\bin\starccm+.exe`.
   - **Linux**: typical path looks like
     `/opt/siemens/<version>/STAR-CCM+<version>/star/bin/starccm+`.
-- Copy [`config/local.example.toml`](config/local.example.toml) to
-  `config/local.toml` and set `starccm.executable` to your actual path.
-  `config/local.toml` is gitignored; it is never committed.
 
-## Build
+### Initial configuration
 
-    python scripts/build.py --case config/channel_baseline.toml
+After cloning this repo:
 
-Add `--dry-run` to print the STAR-CCM+ command without running it - this
-works even with no STAR-CCM+ installed, so it's a quick way to check your
-config.
+1. Set local configuration:
+  - copy [`config/local.example.toml`](config/local.example.toml) to
+   `config/local.toml`.
+  - Set `starccm.executable` in `config/local.toml` to the STAR-CCM+ path
+   on your machine 
 
-A successful build writes `results/channel_baseline/channel_baseline.sim`
-and `results/channel_baseline/build.log`.
+2. Update your local VS Code settings. *(Provisional - revisit once sample
+   `.vscode` settings are added to the repo.)*
 
-## Test
+#### STAR-CCM+ MCP server 
 
-    python -m unittest
+An MCP server gives an AI agent live access to the STAR-CCM+ user guide,
+Java API docs, and macro compile-checking. It lives in [Zephyr_MCP_Servers](https://github.com/PhysicsXLtd/Zephyr_MCP_Servers)
 
-The unit tests mock STAR-CCM+ entirely; they do not need an install.
+Setup on a new machine:
 
-## Troubleshooting
+1. Clone the repo next to this one, then run `uv sync` inside it.
+2. Index a local STAR-CCM+ install (adjust the install root and version
+   for your machine):
 
-| Symptom | Likely cause |
-| --- | --- |
-| `STAR-CCM+ local config ... not found` | You haven't copied `config/local.example.toml` to `config/local.toml` yet. |
-| `STAR-CCM+ executable not found` | `starccm.executable` in `config/local.toml` is wrong, or STAR-CCM+ isn't installed at that path. |
-| `missing required key '...'` | `config/channel_baseline.toml` or `config/local.toml` is missing a field - the message names which one. |
-| `macro not found` | `build.macro` in the case config doesn't point at a real file. |
-| Build exits non-zero with no obvious STAR error | Check `results/<case>/build.log` for the full STAR-CCM+ output. |
+       STARCCM_MCP_INSTALL_ROOTS=/mnt/storage01/applications/Siemens \
+         uv run starccm-mcp-index all --version 21.04.007
+
+3. Generate the MCP configs from your `config/local.toml`:
+
+       python scripts/setup_mcp.py
+
+   This writes `.vscode/mcp.json` (VS Code) and `.mcp.json` (Claude Code).
+   Both files are gitignored.
+
+4. Start the server:
+   - VS Code: start it from the MCP panel.
+   - Claude Code: restart the session, then approve the `starccm` server
+     (or run `/mcp`).
+
+## Usage
+
+Build with options on the command line:
+
+    python scripts/build.py java-template/channel-flow-demo/BuildTemplate1.java --output-dir results/demo
+
+This runs one macro directly. You set the options on the command line.
+
+Build from a case file:
+
+    python scripts/build.py java-template/channel-flow-demo/channel_flow_demo.toml
+
+This reads the macro and the options from a TOML file. CLI options still
+override it. See the docstring in [scripts/build.py](scripts/build.py) for
+the details.
+
+## Development
+
+Placeholder - guidance on using this template as a starting point for your
+own simulation-as-code setup will go here.

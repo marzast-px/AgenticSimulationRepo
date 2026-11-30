@@ -1,0 +1,7 @@
+[build]
+# Relative to this file's folder.
+macro = "BuildTemplate1.java"
+# Names the default output dir (results/<name>). Default: the macro file name.
+name = "channel_flow_demo"
+# Relative to the current directory. Default: results/<name>. --output-dir overrides it.
+output_dir = "results/channel_flow_demo"

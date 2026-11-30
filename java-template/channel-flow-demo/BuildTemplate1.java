@@ -1,7 +1,3 @@
-// UNVERIFIED: the StarMacro base class, execute() entry point, getActiveSimulation(),
-// and saveState() signature below follow the common STAR-CCM+ recorded-macro pattern,
-// but have not been checked against an install or the official API docs. Confirm on
-// first real run and adjust if STAR-CCM+ rejects any of these calls.
 import star.common.Simulation;
 import star.common.StarMacro;
 
@@ -16,8 +12,8 @@ public class BuildTemplate1 extends StarMacro {
         // Confirm in the STAR output that this macro, not a hand edit, built the file.
         sim.println("BuildTemplate1: stub macro building channel-flow-demo template.");
 
-        // Save relative to STAR-CCM+'s working directory; scripts/build.py sets that
-        // directory to the case's output_dir and renames this file to <name>.sim.
+        // Save in STAR-CCM+'s working directory. scripts/build.py sets that
+        // directory to the output dir.
         sim.saveState("simulation.sim");
     }
 }
