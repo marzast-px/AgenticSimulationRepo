@@ -23,6 +23,23 @@ is a build product, rebuilt on demand, never edited by hand. Phase 1 only - see
   a time, and a temporary plan file in `docs/plans/`. The plan file is
   removed before the PR is merged.
 
+### Code style
+- Write code so it reads as the workflow. A top-level function states the
+  steps in order. Functions hold the details. The reader sees what happens
+  first and inspects how only when needed (see `main()` and `check_build()`
+  in `scripts/build.py`).
+- Put a one-line comment above each block of code. It says what the block
+  does.
+- Name things by what they are or do. Use domain names
+  (`SimulationTemplate`), not generic ones (`Job`, `data`, `resolve_job`).
+- Use a class when data and its setup belong together. The constructor
+  sets up the object: it finds files, builds paths and creates folders.
+- Keep a thing with its owner. A function loads what it needs. Do not keep
+  single-use constants or helpers away from the code that uses them.
+- Keep `main()` short: create the objects, run, check the results.
+- Build only what is needed now. No options or branches for later.
+- Errors are one line. They say what is wrong and point to the README.
+
 ### Writing style
 - Write at 80% of the way to ASD-STE100: short sentences, simple words, one
   action per sentence, active voice.
