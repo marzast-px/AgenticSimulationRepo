@@ -2,7 +2,7 @@
 
 Branch: `feature/build-script-cli`
 Roadmap item: none
-Status: Step 1 of 4 done - template moved
+Status: Step 2 of 4 done - build.py and tests rewritten
 
 ## Objective
 Replace the case-TOML workflow with one command:
@@ -38,7 +38,7 @@ one-line error that points to the README.
     into it. Fix paths in the TOML, old `build.py`, tests and docs.
   - Verify: `python -m unittest` passes. The old `--case` command still
     builds the `.sim` file.
-- [ ] **2. Rewrite `scripts/build.py` and its tests**
+- [x] **2. Rewrite `scripts/build.py` and its tests**
   - Changes: new CLI, suffix dispatch, precedence, path rules, preflight
     errors. Remove old options. Remove `UNVERIFIED` comments in `build.py`
     and the macro. Rewrite `tests/test_build.py`.
@@ -67,6 +67,14 @@ one-line error that points to the README.
   repo-root relative until step 2.
 - 2026-11-17 - Dev machine default `python` is 3.9. Run tests and builds with
   `uv run --python 3.12 python ...`.
+- 2026-11-17 - Step 2: the default output dir is `results/<name>`, where
+  `name` is `build.name` or the macro name. The plan said macro name only.
+  Using `name` keeps the dir and the `.sim` file in step.
+- 2026-11-17 - Step 2: errors point to README sections `Setup` and
+  `Troubleshooting`. Step 3 adds `Troubleshooting`.
+- 2026-11-17 - Step 2: the executable check uses `is_file()`. The old
+  `FileNotFoundError` handler is gone. Other start errors (`OSError`) give
+  one line.
 
 ## PR notes
 - Breaking change: `--case`, `--local-config`, `--dry-run`, `--verbose` are

@@ -1,9 +1,9 @@
-"""Build a STAR-CCM+ .sim file from a case config, in batch mode.
+"""Build a STAR-CCM+ .sim file from a Java macro or a case TOML file.
 
 Usage:
-    python scripts/build.py --case java-template/channel-flow-demo/channel_flow_demo.toml [--dry-run]
+    python scripts/build.py <macro.java | case.toml> [--output-dir DIR]
 
-Standard library only - no third-party dependencies. Run from the repo root.
+Standard library only. Run it from any directory.
 """
 
 from __future__ import annotations
@@ -11,137 +11,120 @@ from __future__ import annotations
 import argparse
 import subprocess
 import sys
-import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
+try:
+    import tomllib
+except ImportError:
+    version = f"{sys.version_info.major}.{sys.version_info.minor}"
+    sys.exit(f"error: Python 3.11+ is required (found {version}). See README.md, Setup.")
 
-class ConfigError(Exception):
-    """Raised for anything wrong with a config file - maps to exit code 1."""
+REPO_ROOT = Path(__file__).resolve().parents[1]
+LOCAL_CONFIG = REPO_ROOT / "config" / "local.toml"
+STARCCM_FLAGS = ["-new", "-batch"]
+
+SETUP_HINT = "See README.md, Setup."
+TROUBLESHOOTING_HINT = "See README.md, Troubleshooting."
 
 
-# --- STAR-CCM+ command-line flags ---------------------------------------------------
-# UNVERIFIED: not checked against `starccm+ -help` or the official documentation -
-# no STAR-CCM+ install was available while writing this script. Confirm these on a
-# machine with STAR-CCM+ installed before relying on them.
-STARCCM_REQUIRED_FLAGS: list[str] = ["-new", "-batch"]
-# -------------------------------------------------------------------------------------
+class BuildError(Exception):
+    """A problem the user can fix. The message is one line and points to the README."""
 
 
 @dataclass
-class CaseConfig:
-    name: str
+class Job:
     macro: Path
     output_dir: Path
-    extra_args: list[str]
+    name: str
 
 
-@dataclass
-class LocalConfig:
-    executable: Path
-
-
-def get_required(data: dict, *keys: str, context: str):
-    """Walk a nested dict by `keys`, raising ConfigError with a one-line message if absent."""
-    node = data
-    for key in keys:
-        if not isinstance(node, dict) or key not in node:
-            dotted = ".".join(keys)
-            raise ConfigError(f"missing required key '{dotted}' in {context}")
-        node = node[key]
-    return node
-
-
-def load_toml(path: Path, *, context: str) -> dict:
-    """Parse a TOML file, turning missing-file and parse errors into ConfigError."""
-    if not path.exists():
-        raise ConfigError(f"{context} not found: {path}")
+def load_toml(path: Path, what: str, hint: str) -> dict:
+    """Parse a TOML file. Raise BuildError if it is missing or invalid."""
+    if not path.is_file():
+        raise BuildError(f"{what} not found: {path}. {hint}")
     try:
         with path.open("rb") as handle:
             return tomllib.load(handle)
     except tomllib.TOMLDecodeError as exc:
-        raise ConfigError(f"{context} at {path} is not valid TOML: {exc}") from exc
+        raise BuildError(f"{what} is not valid TOML: {path} ({exc}). {hint}") from exc
 
 
-def load_case_config(path: Path) -> CaseConfig:
-    """Read and validate a case config (e.g. java-template/channel-flow-demo/channel_flow_demo.toml)."""
-    context = f"case config {path}"
-    data = load_toml(path, context=context)
-    name = get_required(data, "template", "name", context=context)
-    macro = get_required(data, "build", "macro", context=context)
-    output_dir = get_required(data, "build", "output_dir", context=context)
-    extra_args = data.get("build", {}).get("extra_args", [])
-    return CaseConfig(
-        name=name,
-        macro=Path(macro),
-        output_dir=Path(output_dir),
-        extra_args=list(extra_args),
-    )
+def resolve_job(input_path: Path, output_dir_arg: Path | None) -> Job:
+    """Turn the CLI input into a Job. CLI value beats TOML value beats default."""
+    input_path = input_path.resolve()  # relative paths resolve against PWD
+    if not input_path.is_file():
+        raise BuildError(f"input file not found: {input_path}. {TROUBLESHOOTING_HINT}")
+
+    toml_name = toml_output_dir = None
+    suffix = input_path.suffix.lower()
+    if suffix == ".java":
+        macro = input_path
+    elif suffix == ".toml":
+        build = load_toml(input_path, "case file", TROUBLESHOOTING_HINT).get("build", {})
+        if "macro" not in build:
+            raise BuildError(f"missing key 'build.macro' in {input_path}. {TROUBLESHOOTING_HINT}")
+        # A macro path in a TOML is relative to the TOML's folder.
+        macro = (input_path.parent / build["macro"]).resolve()
+        if not macro.is_file():
+            raise BuildError(f"macro not found: {macro} (from {input_path}). {TROUBLESHOOTING_HINT}")
+        toml_name = build.get("name")
+        toml_output_dir = build.get("output_dir")
+    else:
+        raise BuildError(
+            f"input must be a .java macro or a .toml case file, got: {input_path.name}. "
+            f"{TROUBLESHOOTING_HINT}"
+        )
+
+    name = toml_name or macro.stem
+    output_dir = output_dir_arg or toml_output_dir or Path("results") / name
+    return Job(macro=macro, output_dir=Path(output_dir).resolve(), name=name)
 
 
-def load_local_config(path: Path) -> LocalConfig:
-    """Read and validate the machine-local STAR-CCM+ config (gitignored)."""
-    context = f"STAR-CCM+ local config {path}"
-    data = load_toml(path, context=context)
-    executable = get_required(data, "starccm", "executable", context=context)
-    return LocalConfig(executable=Path(executable))
-
-
-def build_command(executable: Path, macro: Path, extra_args: list[str]) -> list[str]:
-    """Assemble the STAR-CCM+ argument list. The only place STAR flags are chosen."""
-    return [str(executable), *STARCCM_REQUIRED_FLAGS, str(macro), *extra_args]
-
-
-def format_command(command: list[str]) -> str:
-    """Render a command list for human-readable display (not used for execution)."""
-    return " ".join(f'"{part}"' if " " in part else part for part in command)
+def load_executable() -> Path:
+    """Read the STAR-CCM+ path from config/local.toml and check that it exists."""
+    data = load_toml(LOCAL_CONFIG, "local config", SETUP_HINT)
+    try:
+        executable = Path(data["starccm"]["executable"])
+    except (KeyError, TypeError):
+        raise BuildError(f"missing key 'starccm.executable' in {LOCAL_CONFIG}. {SETUP_HINT}")
+    if not executable.is_file():
+        raise BuildError(
+            f"STAR-CCM+ executable not found: {executable} (from {LOCAL_CONFIG}). {SETUP_HINT}"
+        )
+    return executable
 
 
 def run_starccm(command: list[str], cwd: Path, log_path: Path) -> int:
-    """Run STAR-CCM+, streaming its output to the console and to log_path at once."""
-    with log_path.open("w", encoding="utf-8") as log_file:
-        process = subprocess.Popen(
-            command,
-            cwd=cwd,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            encoding="utf-8",
-        )
-        assert process.stdout is not None
-        for line in process.stdout:
-            sys.stdout.write(line)
-            log_file.write(line)
-        process.wait()
-        return process.returncode
+    """Run STAR-CCM+. Stream its output to the console and to log_path."""
+    try:
+        with log_path.open("w", encoding="utf-8") as log_file:
+            process = subprocess.Popen(
+                command,
+                cwd=cwd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.STDOUT,
+                text=True,
+                encoding="utf-8",
+            )
+            for line in process.stdout:
+                sys.stdout.write(line)
+                log_file.write(line)
+            return process.wait()
+    except OSError as exc:
+        raise BuildError(f"cannot start STAR-CCM+: {exc}. {SETUP_HINT}") from exc
 
 
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Build a STAR-CCM+ .sim file from a case config."
+        description="Build a STAR-CCM+ .sim file from a Java macro or a case TOML file."
     )
-    parser.add_argument(
-        "--case", required=True, type=Path, help="Path to the case TOML config."
-    )
-    parser.add_argument(
-        "--local-config",
-        type=Path,
-        default=Path("config/local.toml"),
-        help="Path to the machine-local STAR-CCM+ config (default: config/local.toml).",
-    )
+    parser.add_argument("input", type=Path, help="Path to a .java macro or a .toml case file.")
     parser.add_argument(
         "--output-dir",
         type=Path,
         default=None,
-        help="Override the case's build.output_dir.",
-    )
-    parser.add_argument(
-        "--dry-run",
-        action="store_true",
-        help="Print the STAR-CCM+ command without running it.",
-    )
-    parser.add_argument(
-        "-v", "--verbose", action="store_true", help="Print the STAR-CCM+ command before running it."
+        help="Where to write the .sim file and build.log (default: results/<name>).",
     )
     return parser.parse_args(argv)
 
@@ -149,51 +132,35 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
 
-    # Validate both config files before touching the filesystem or STAR-CCM+.
     try:
-        case = load_case_config(args.case)
-        local = load_local_config(args.local_config)
-        macro_path = case.macro.resolve()
-        if not macro_path.exists():
-            raise ConfigError(f"macro not found: {macro_path} (from {args.case})")
-    except ConfigError as exc:
+        job = resolve_job(args.input, args.output_dir)
+        executable = load_executable()
+        job.output_dir.mkdir(parents=True, exist_ok=True)
+        log_path = job.output_dir / "build.log"
+        command = [str(executable), *STARCCM_FLAGS, str(job.macro)]
+        returncode = run_starccm(command, job.output_dir, log_path)
+    except BuildError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
 
-    output_dir = (args.output_dir or case.output_dir).resolve()
-    command = build_command(local.executable, macro_path, case.extra_args)
-
-    if args.verbose or args.dry_run:
-        print(format_command(command))
-
-    if args.dry_run:
-        return 0
-
-    # Everything from here on touches the filesystem or runs STAR-CCM+.
-    output_dir.mkdir(parents=True, exist_ok=True)
-    log_path = output_dir / "build.log"
-
-    try:
-        returncode = run_starccm(command, output_dir, log_path)
-    except FileNotFoundError:
+    if returncode != 0:
         print(
-            f"error: STAR-CCM+ executable not found: {local.executable} "
-            f"(check {args.local_config})",
+            f"error: STAR-CCM+ exited with code {returncode}; see {log_path}. "
+            f"{TROUBLESHOOTING_HINT}",
             file=sys.stderr,
         )
-        return 1
-
-    if returncode != 0:
-        print(f"error: STAR-CCM+ exited with code {returncode}; see {log_path}", file=sys.stderr)
         return 2
 
-    # The stub macro always saves "simulation.sim" in its working directory;
-    # rename it here to the case name so each case produces a distinct file.
-    produced = output_dir / "simulation.sim"
-    if not produced.exists():
-        print(f"error: expected simulation file not found: {produced}", file=sys.stderr)
+    # The macro always saves "simulation.sim". Rename it to the job name.
+    produced = job.output_dir / "simulation.sim"
+    if not produced.is_file():
+        print(
+            f"error: STAR-CCM+ finished but {produced} is missing; see {log_path}. "
+            f"{TROUBLESHOOTING_HINT}",
+            file=sys.stderr,
+        )
         return 2
-    final_path = output_dir / f"{case.name}.sim"
+    final_path = job.output_dir / f"{job.name}.sim"
     produced.replace(final_path)
 
     print(f"Built {final_path}")
