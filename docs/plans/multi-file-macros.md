@@ -2,7 +2,7 @@
 
 Branch: `feature/multi-file-macros`
 Roadmap item: Settle multi-file macro compilation
-Status: Step 0 of 6 - plan written, not started
+Status: Step 1 of 6 done - classpath added to build.py
 
 ## Objective
 Make macros that span several Java files build with one command. Set up
@@ -38,7 +38,7 @@ shows the order.
   through the missing `simulation.sim`.
 
 ## Steps
-- [ ] **1. Add the classpath to `build.py`**
+- [x] **1. Add the classpath to `build.py`**
   - Changes: `SimulationTemplate.classpath`. Command becomes
     `starccm+ -new -classpath <cp> -batch <macro>`. Update docstring and
     tests.
@@ -83,6 +83,10 @@ shows the order.
   the top level.
 - 2026-11-30 - Case modules extend common classes. Revisit if composition
   reads better.
+- 2026-11-30 - Step 1: the `java-template` path is inline in
+  `SimulationTemplate.__init__`, not a constant, because it has one use. A
+  macro inside `java-template/` puts that folder on the classpath twice.
+  This is harmless, so it is left as is.
 
 ## PR notes
 - No new top-level folders.

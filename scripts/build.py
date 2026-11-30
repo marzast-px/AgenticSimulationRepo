@@ -11,6 +11,9 @@ table with these keys:
 --output-dir beats output_dir, which beats the default. Other paths are
 relative to the current directory.
 
+The macro's folder and java-template/ are on the classpath, so a macro can
+use classes from both.
+
 STAR-CCM+ runs in the output dir. It writes simulation.sim and build.log
 there. The path to STAR-CCM+ comes from config/local.toml.
 
@@ -20,6 +23,7 @@ Standard library only. Run it from any directory.
 from __future__ import annotations
 
 import argparse
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -85,6 +89,9 @@ class SimulationTemplate:
                 f"{USAGE_HINT}"
             )
 
+        # Let the macro use classes from its own folder and from java-template/.
+        self.classpath = os.pathsep.join([str(self.macro.parent), str(REPO_ROOT / "java-template")])
+
         # Pick the name and the output dir: CLI, then TOML, then default.
         self.name = settings.get("name") or self.macro.stem
         output_dir = output_dir or settings.get("output_dir") or Path("results") / self.name
@@ -132,7 +139,14 @@ def load_executable() -> Path:
 def run_starccm(template: SimulationTemplate) -> int:
     """Run the template's macro in STAR-CCM+. Return the exit code."""
     # Build the command. "-new" starts an empty simulation, "-batch" runs without a GUI.
-    command = [str(load_executable()), "-new", "-batch", str(template.macro)]
+    command = [
+        str(load_executable()),
+        "-new",
+        "-classpath",
+        template.classpath,
+        "-batch",
+        str(template.macro),
+    ]
 
     try:
         with template.log_path.open("w", encoding="utf-8") as log_file:
