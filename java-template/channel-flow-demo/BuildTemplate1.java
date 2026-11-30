@@ -13,7 +13,7 @@ public class BuildTemplate1 extends StarMacro {
         sim.println("BuildTemplate1: stub macro building channel-flow-demo template.");
 
         // Save in STAR-CCM+'s working directory. scripts/build.py sets that
-        // directory to the output dir and renames this file to <name>.sim.
+        // directory to the output dir.
         sim.saveState("simulation.sim");
     }
 }

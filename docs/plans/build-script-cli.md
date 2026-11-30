@@ -29,7 +29,7 @@ one-line error that points to the README.
   config, executable, input file. Errors point to the README.
 - Template layout: `java-template/channel-flow-demo/` holds the entry macro
   and its TOML.
-- The macro still saves `simulation.sim`. The script renames it.
+- The macro saves `simulation.sim`. The script does not rename it.
 
 ## Steps
 - [x] **1. Move the template into its folder**
@@ -59,7 +59,7 @@ one-line error that points to the README.
   the CLI simple.
 - 2026-11-17 - TOML paths resolve against the TOML folder. This keeps a
   template folder self-contained.
-- 2026-11-17 - Keep the `simulation.sim` rename in the script for now.
+- 2026-11-17 - Keep the `simulation.sim` rename in the script for now. (Reversed in step 2.)
 - 2026-11-17 - Drop `extra_args` and the `[template]` table. `name` moves to
   `[build]`.
 - 2026-11-17 - Step 1: renamed the case to `channel_flow_demo` and its output
@@ -75,6 +75,10 @@ one-line error that points to the README.
 - 2026-11-17 - Step 2: the executable check uses `is_file()`. The old
   `FileNotFoundError` handler is gone. Other start errors (`OSError`) give
   one line.
+- 2026-11-17 - Step 2 (user request): added one-line comments to each block
+  in `build.py`. Removed the `simulation.sim` rename. The `.sim` file is now
+  `<output_dir>/simulation.sim`. `name` only sets the default output dir.
+  The check that `simulation.sim` exists stays.
 
 ## PR notes
 - Breaking change: `--case`, `--local-config`, `--dry-run`, `--verbose` are

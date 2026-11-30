@@ -168,23 +168,21 @@ class MainTests(TempDirTestCase):
 
         return popen
 
-    def test_java_input_builds_named_sim_and_log(self):
+    def test_java_input_builds_sim_and_log(self):
         out = self.tmp / "out"
         code, _ = self.run_main([str(self.macro), "--output-dir", str(out)], self.saving_popen())
         self.assertEqual(code, 0)
-        self.assertTrue((out / "Macro1.sim").is_file())
-        self.assertFalse((out / "simulation.sim").exists())
+        self.assertTrue((out / "simulation.sim").is_file())
         self.assertIn("STAR output", (out / "build.log").read_text(encoding="utf-8"))
 
-    def test_toml_input_uses_name_from_toml(self):
+    def test_toml_name_sets_default_output_dir(self):
         case = write(
             self.tmp / "templates" / "case.toml",
             '[build]\nmacro = "Macro1.java"\nname = "demo"\n',
         )
-        out = self.tmp / "out"
-        code, _ = self.run_main([str(case), "--output-dir", str(out)], self.saving_popen())
+        code, _ = self.run_main([str(case)], self.saving_popen())
         self.assertEqual(code, 0)
-        self.assertTrue((out / "demo.sim").is_file())
+        self.assertTrue((self.work / "results" / "demo" / "simulation.sim").is_file())
 
     def test_star_command_line(self):
         seen = {}
