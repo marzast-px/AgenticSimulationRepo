@@ -59,69 +59,75 @@ class TempDirTestCase(unittest.TestCase):
         return path
 
 
-class ResolveJobTests(TempDirTestCase):
+class SimulationTemplateTests(TempDirTestCase):
     def test_java_input_uses_defaults(self):
-        job = build.resolve_job(self.macro, None)
-        self.assertEqual(job.macro, self.macro)
-        self.assertEqual(job.name, "Macro1")
-        self.assertEqual(job.output_dir, self.work / "results" / "Macro1")
+        template = build.SimulationTemplate(self.macro, None)
+        self.assertEqual(template.macro, self.macro)
+        self.assertEqual(template.name, "Macro1")
+        self.assertEqual(template.output_dir, self.work / "results" / "Macro1")
+
+    def test_creates_output_dir_and_sets_paths(self):
+        template = build.SimulationTemplate(self.macro, Path("out"))
+        self.assertTrue((self.work / "out").is_dir())
+        self.assertEqual(template.log_path, self.work / "out" / "build.log")
+        self.assertEqual(template.sim_path, self.work / "out" / "simulation.sim")
 
     def test_relative_java_input_resolves_against_pwd(self):
         write(self.work / "Local.java")
-        job = build.resolve_job(Path("Local.java"), None)
-        self.assertEqual(job.macro, self.work / "Local.java")
+        template = build.SimulationTemplate(Path("Local.java"), None)
+        self.assertEqual(template.macro, self.work / "Local.java")
 
     def test_toml_input_reads_build_table(self):
         case = write(
             self.tmp / "templates" / "case.toml",
             '[build]\nmacro = "Macro1.java"\nname = "demo"\noutput_dir = "out/demo"\n',
         )
-        job = build.resolve_job(case, None)
-        self.assertEqual(job.macro, self.macro)  # relative to the TOML folder
-        self.assertEqual(job.name, "demo")
-        self.assertEqual(job.output_dir, self.work / "out" / "demo")  # relative to PWD
+        template = build.SimulationTemplate(case, None)
+        self.assertEqual(template.macro, self.macro)  # relative to the TOML folder
+        self.assertEqual(template.name, "demo")
+        self.assertEqual(template.output_dir, self.work / "out" / "demo")  # relative to PWD
 
     def test_toml_without_name_or_output_dir_uses_defaults(self):
         case = write(self.tmp / "templates" / "case.toml", '[build]\nmacro = "Macro1.java"\n')
-        job = build.resolve_job(case, None)
-        self.assertEqual(job.name, "Macro1")
-        self.assertEqual(job.output_dir, self.work / "results" / "Macro1")
+        template = build.SimulationTemplate(case, None)
+        self.assertEqual(template.name, "Macro1")
+        self.assertEqual(template.output_dir, self.work / "results" / "Macro1")
 
     def test_cli_output_dir_beats_toml(self):
         case = write(
             self.tmp / "templates" / "case.toml",
             '[build]\nmacro = "Macro1.java"\noutput_dir = "from_toml"\n',
         )
-        job = build.resolve_job(case, Path("from_cli"))
-        self.assertEqual(job.output_dir, self.work / "from_cli")
+        template = build.SimulationTemplate(case, Path("from_cli"))
+        self.assertEqual(template.output_dir, self.work / "from_cli")
 
     def test_toml_without_macro_names_the_key(self):
         case = write(self.tmp / "case.toml", '[build]\nname = "x"\n')
         with self.assertRaisesRegex(build.BuildError, r"build\.macro"):
-            build.resolve_job(case, None)
+            build.SimulationTemplate(case, None)
 
     def test_toml_with_missing_macro_file(self):
         case = write(self.tmp / "case.toml", '[build]\nmacro = "nope.java"\n')
         with self.assertRaisesRegex(build.BuildError, "macro not found"):
-            build.resolve_job(case, None)
+            build.SimulationTemplate(case, None)
 
     def test_invalid_toml(self):
         case = write(self.tmp / "case.toml", "this is = = not toml")
         with self.assertRaisesRegex(build.BuildError, "not valid TOML"):
-            build.resolve_job(case, None)
+            build.SimulationTemplate(case, None)
 
     def test_unknown_suffix(self):
         other = write(self.tmp / "notes.txt")
         with self.assertRaisesRegex(build.BuildError, r"\.java macro or a \.toml"):
-            build.resolve_job(other, None)
+            build.SimulationTemplate(other, None)
 
     def test_missing_input_file(self):
         with self.assertRaisesRegex(build.BuildError, "input file not found"):
-            build.resolve_job(Path("missing.java"), None)
+            build.SimulationTemplate(Path("missing.java"), None)
 
     def test_errors_point_to_readme(self):
         with self.assertRaisesRegex(build.BuildError, "README.md"):
-            build.resolve_job(Path("missing.java"), None)
+            build.SimulationTemplate(Path("missing.java"), None)
 
 
 class LoadExecutableTests(TempDirTestCase):
@@ -217,6 +223,12 @@ class MainTests(TempDirTestCase):
         code, err = self.run_main([str(self.macro), "--output-dir", str(self.tmp / "out")], popen)
         self.assertEqual(code, 2)
         self.assertIn("simulation.sim", err)
+
+    def test_missing_executable_exits_one(self):
+        self.use_local_config('[starccm]\nexecutable = "/no/such/starccm+"\n')
+        code, err = self.run_main([str(self.macro), "--output-dir", str(self.tmp / "out")], self.saving_popen())
+        self.assertEqual(code, 1)
+        self.assertIn("executable not found", err)
 
     def test_cannot_start_star_exits_one(self):
         popen = mock.Mock(side_effect=PermissionError("denied"))

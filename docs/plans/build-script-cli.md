@@ -2,7 +2,7 @@
 
 Branch: `feature/build-script-cli`
 Roadmap item: none
-Status: Step 2 of 4 done - build.py and tests rewritten
+Status: Step 2 of 4 done - build.py refactored into SimulationTemplate
 
 ## Objective
 Replace the case-TOML workflow with one command:
@@ -79,6 +79,12 @@ one-line error that points to the README.
   in `build.py`. Removed the `simulation.sim` rename. The `.sim` file is now
   `<output_dir>/simulation.sim`. `name` only sets the default output dir.
   The check that `simulation.sim` exists stays.
+- 2026-11-17 - Step 2 (user request): replaced `Job`/`resolve_job` with a
+  `SimulationTemplate` class. Its constructor reads the input, finds the
+  macro, and creates the output dir. `run_starccm(template)` loads the
+  executable and holds the STAR flags. `check_build` runs the exit-code and
+  `simulation.sim` checks after the run. Side effect: a bad executable path
+  leaves an empty output dir behind.
 
 ## PR notes
 - Breaking change: `--case`, `--local-config`, `--dry-run`, `--verbose` are
