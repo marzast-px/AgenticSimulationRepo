@@ -2,7 +2,7 @@
 
 Branch: `feature/case-setup`
 Roadmap item: F1 in `IMPLEMENTATION_PLAN.md` (test case)
-Status: Step 0 - steps proposed. Confirm the step list with the user at session start.
+Status: Step 1 of 7 done - layer rule updated. Next: step 2.
 
 ## Objective
 Build a channel-flow `.sim` that is ready to mesh and solve: geometry,
@@ -30,12 +30,12 @@ mass flow, and a mesh operation. The case definition is in
   that exist.
 - Sizes and physics values come from parameters (`${H}`, `${mdot}`, ...).
 
-## Steps (proposed - confirm at session start)
-- [ ] **1. Update the layer rule in `CLAUDE.md`**
+## Steps
+- [x] **1. Update the layer rule in `CLAUDE.md`**
   - Changes: replace "Promote code to `common/` only when a second case
     needs it" with "Generic modules go to `common/` from the start.
     Case-specific settings stay in the case." Add: modules find each
-    other's objects by name.
+    other's objects by name. Also fix the same rule in `README.md`.
   - Verify: the user reads the wording.
 - [ ] **2. Add the case parameters**
   - Changes: rename `L` to `H` (it is the channel height). Add `Lx` =
@@ -101,6 +101,9 @@ mass flow, and a mesh operation. The case definition is in
   - A macro compile error makes STAR-CCM+ exit with code 1.
 
 ## Decisions log
+- 2026-12-01 - Step 1 also edits `README.md` (Layers section). Its old
+  sentence "move it from the case folder to `common/`" contradicted the new
+  rule. Step list confirmed by the user.
 - 2026-12-01 - Physics: fully developed periodic channel flow. Streamwise
   and spanwise periodic. Driven by a fixed mass flow. Realizable k-epsilon.
 - 2026-12-01 - Modules find each other's objects by name in the tree. A
