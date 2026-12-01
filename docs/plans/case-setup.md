@@ -2,7 +2,7 @@
 
 Branch: `feature/case-setup`
 Roadmap item: F1 in `IMPLEMENTATION_PLAN.md` (test case)
-Status: Step 1 of 7 done - layer rule updated. Next: step 2.
+Status: Step 2 of 7 done - case parameters added. Next: step 3.
 
 ## Objective
 Build a channel-flow `.sim` that is ready to mesh and solve: geometry,
@@ -37,7 +37,7 @@ mass flow, and a mesh operation. The case definition is in
     Case-specific settings stay in the case." Add: modules find each
     other's objects by name. Also fix the same rule in `README.md`.
   - Verify: the user reads the wording.
-- [ ] **2. Add the case parameters**
+- [x] **2. Add the case parameters**
   - Changes: rename `L` to `H` (it is the channel height). Add `Lx` =
     `3 * ${H}`, `W` = `${H}`, `mdot` = `${rho} * mag($${U}) * ${H} * ${W}`
     [kg/s], and a mesh base size (e.g. `${H} / 20` [m]). Update the `mu`
@@ -101,6 +101,10 @@ mass flow, and a mesh operation. The case definition is in
   - A macro compile error makes STAR-CCM+ exit with code 1.
 
 ## Decisions log
+- 2026-12-01 - Step 2: `H`, `Lx` and `W` go in a new "Geometry" group. The
+  mesh base size is `baseSize` in a "Mesh" group, defined as `${H} / 20`.
+  `kg/s` did not resolve, so `Parameters.KNOWN_KINDS` got a mass-flow kind
+  (`mass(1).time(-1)`).
 - 2026-12-01 - Step 1 also edits `README.md` (Layers section). Its old
   sentence "move it from the case folder to `common/`" contradicted the new
   rule. Step list confirmed by the user.
