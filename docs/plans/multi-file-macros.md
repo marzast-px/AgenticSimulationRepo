@@ -2,7 +2,7 @@
 
 Branch: `feature/multi-file-macros`
 Roadmap item: Settle multi-file macro compilation (+ Parameters from "Test case generation")
-Status: Step 3 of 5 done - declarative Parameters with units by name
+Status: Step 4 of 5 done - layers documented
 
 ## Objective
 Make macros that span several Java files build with one command. Add a
@@ -83,7 +83,7 @@ built and configured.
     prints groups, definitions, units, values and tags: Flow (Re, U, L),
     Fluid (rho, mu), mu = 3.6e-4 Pa-s. A scratch case resolves `mm` and
     `kph`, and `km/h` fails with one line.
-- [ ] **4. Document the layers**
+- [x] **4. Document the layers**
   - Changes: README "Layers" paragraph (case, common, engine, layering
     rule, promotion path). `CLAUDE.md` gets the layering rule and the
     two-pass contract.
@@ -121,9 +121,14 @@ built and configured.
   revisit this default later.
 - 2026-11-30 - Corrected finding: a compile error exits with code 1, not 0.
   The earlier test read the server line, not the process exit code.
+- 2026-12-01 - Step 4: the README layers text is case-neutral (`<case>/`),
+  because this is a template repo and cases will change. The design doc
+  is not updated.
 
 ## PR notes
 - No new top-level folders.
 - The Windows classpath separator is not tested. The code uses
   `os.pathsep`.
 - Values in the template and SI-only input differ from the design doc.
+- The design doc still describes values in `config/` and top-level
+  layer folders. Not updated in this PR.
