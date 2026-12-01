@@ -1,0 +1,76 @@
+# Case: fully developed turbulent channel flow
+
+A small but complete STAR-CCM+ case. It is the test case for the template.
+
+## Physical problem
+Steady, incompressible, turbulent flow between two parallel flat walls, far
+from any inlet. The flow is fully developed: it does not change along the
+channel. A fixed mass flow drives the flow through a streamwise periodic
+pair.
+
+| Item | Value |
+|---|---|
+| Domain | Box. Height H = 0.1 m (y, wall-normal). Length Lx = 3H (x, streamwise). Span W = H (z). |
+| Walls | y = 0 and y = H. No-slip, smooth. |
+| Streamwise (x) | Periodic pair. Fully developed flow, fixed mass flow `mdot`. STAR-CCM+ computes the pressure jump. |
+| Spanwise (z) | Periodic pair. |
+| Fluid | Constant density rho = 1.2 kg/m^3. mu derived from Re: mu = rho * U_b * H / Re = 3.6e-4 Pa-s. |
+| Flow | Bulk velocity U_b = 30 m/s along x. Re_b = 10 000, based on the full height H. |
+| Mass flow | mdot = rho * U_b * H * W = 0.36 kg/s. |
+| Physics | Steady, segregated flow, constant density. Realizable k-epsilon, Two-Layer, All y+ wall treatment. |
+| Mesh | Trimmed cells, prism layers on both walls. About 10-50 k cells. |
+| Stopping | Iteration cap, and the pressure drop must be stable. |
+
+## Outputs
+- **Mass flow monitor** on the x periodic interface. It must equal 0.36 kg/s.
+  It is a check, not a result.
+- **Pressure drop monitor**: the periodic pressure jump over Lx. This is the
+  main result.
+- **XY plot**: x-velocity against y, on a line across the channel at
+  mid-length and mid-span.
+- **Scene**: plane at mid-span (z = W/2). Pressure, velocity vectors, and the
+  two walls as solid surfaces.
+
+## Sanity check
+Dean's correlation: Cf = 0.073 Re_b^-0.25 = 0.0073 at Re_b = 10 000.
+
+- Wall shear stress: tau_w = Cf * 0.5 * rho * U_b^2 = 3.94 Pa.
+- Force balance: dp/dx = 2 * tau_w / H = 78.8 Pa/m.
+- Expected pressure drop over Lx = 0.3 m: about 23.7 Pa.
+
+Pass band: +-10 %. This is a plausibility check, not validation. *To confirm:*
+the correlation's Reynolds-number range.
+
+## How to run
+Build the `.sim`, then run it. The active simulation operation sequence
+meshes, solves and saves:
+
+    python scripts/build.py java-template/channel-flow-demo/channel_flow_demo.toml
+    starccm+ -batch results/channel_flow_demo/simulation.sim
+
+## Modules
+The engine runs them in this order. `build` creates objects. `configure` sets
+values and links objects by name.
+
+| # | Module | In `common/` (generic) | In this case (specific) |
+|---|---|---|---|
+| 1 | Parameters | Table API (exists) | Values: Re, U, H, Lx, W, rho, mu, mdot, mesh size |
+| 2 | Geometry | Block part with named faces | Sizes from parameters, face names |
+| 3 | Continua | Steady, segregated, constant density, k-epsilon | Properties from parameters |
+| 4 | Regions | Region from parts, wall boundaries | Both periodic pairs; fully developed flow with `mdot` |
+| 5 | Mesh | Automated mesh: remesher, trimmer, prism layers | Base size, prism layer settings |
+| 6 | Solver | Stopping criteria | Iteration cap, which report must be stable |
+| 7 | Reports | Mass flow, pressure drop, monitors | Which interface they measure |
+| 8 | Derived parts | Line probe, plane section | Positions |
+| 9 | Plots | XY plot | Velocity profile on the line |
+| 10 | Scenes | Scalar, vector and solid-surface displayers | Mid-span plane, walls |
+| 11 | Automation | Sequence Mesh -> Run -> Save, set active | - |
+
+Modules find each other's objects by name in the STAR-CCM+ tree. The case
+declares the names. Common modules receive them as strings.
+
+## Delivery
+- **F1, case setup:** Parameters additions, Geometry, Continua, Regions, Mesh.
+- **F2, solve and measure:** Solver, Reports, Automation. Gate: the case
+  solves, mass flow = 0.36 kg/s, pressure drop within +-10 % of 23.7 Pa.
+- **F3, post-processing:** Derived parts, XY plot, scene.
