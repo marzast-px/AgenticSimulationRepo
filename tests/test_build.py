@@ -72,6 +72,11 @@ class SimulationTemplateTests(TempDirTestCase):
         self.assertEqual(template.log_path, self.work / "out" / "build.log")
         self.assertEqual(template.sim_path, self.work / "out" / "simulation.sim")
 
+    def test_classpath_has_macro_folder_and_java_template(self):
+        template = build.SimulationTemplate(self.macro, None)
+        expected = [str(self.macro.parent), str(build.REPO_ROOT / "java-template")]
+        self.assertEqual(template.classpath.split(os.pathsep), expected)
+
     def test_relative_java_input_resolves_against_pwd(self):
         write(self.work / "Local.java")
         template = build.SimulationTemplate(Path("Local.java"), None)
@@ -200,7 +205,8 @@ class MainTests(TempDirTestCase):
         out = self.tmp / "out"
         self.run_main([str(self.macro), "--output-dir", str(out)], popen)
         executable, *flags = seen["command"]
-        self.assertEqual(flags, ["-new", "-batch", str(self.macro)])
+        classpath = os.pathsep.join([str(self.macro.parent), str(build.REPO_ROOT / "java-template")])
+        self.assertEqual(flags, ["-new", "-classpath", classpath, "-batch", str(self.macro)])
         self.assertEqual(seen["cwd"], out)
 
     def test_setup_error_exits_one_with_readme_pointer(self):

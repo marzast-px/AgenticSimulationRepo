@@ -22,10 +22,12 @@ Phase 1 (build script + stub macro) is in place. Below is what comes next.
       (per the "Where the STAR knowledge comes from" section of the plan).
 - [x] **Document adding the MCP server** - how another engineer or the LLM connects
       to it (config location, auth if any), so this isn't tribal knowledge.
-- [ ] Settle multi-file macro compilation (source path / classpath / build step) -
-      blocks the `engine/` + `common/` folder structure.
-**Test case generation** - define `Parameters`, `Regions`, `Continua` as the
+- [x] Settle multi-file macro compilation (source path / classpath / build step) -
+      blocks the `engine/` + `common/` folder structure. `build.py` passes
+      `-classpath`; `engine/` and `common/` now live under `java-template/`.
+- [ ] **Test case generation** - define `Parameters`, `Regions`, `Continua` as the
       first common modules, following the build-then-configure contract.
+      `Parameters` is done; `Continua` and `Regions` remain.
 - [ ] **Update AI instructions (`CLAUDE.md`)** based on what the above generation
       step reveals about the real engine interface, API calls, and any corrections
       to the guesses already flagged as `UNVERIFIED`/`to confirm`.

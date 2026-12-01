@@ -78,7 +78,21 @@ This reads the macro and the options from a TOML file. CLI options still
 override it. See the docstring in [scripts/build.py](scripts/build.py) for
 the details.
 
+
 ## Development
 
 Placeholder - guidance on using this template as a starting point for your
 own simulation-as-code setup will go here.
+
+### Layers
+
+Java code lives in [java-template/](java-template/), in three layers:
+
+- `<case>/`: one folder per case. It holds the entry macro, the case
+  modules and the case values.
+- `common/`: modules that any case can reuse.
+- `engine/`: runs the modules in two passes. First every `build`, then
+  every `configure`.
+
+A case uses `common/` and `engine/`. Those two never use a case. To share
+code between cases, move it from the case folder to `common/`.

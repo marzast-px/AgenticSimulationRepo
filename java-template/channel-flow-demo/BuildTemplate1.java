@@ -1,16 +1,16 @@
+import engine.Engine;
 import star.common.Simulation;
 import star.common.StarMacro;
 
-// Minimal stub: proves the build pipeline end-to-end by saving an empty simulation.
-// Replace with the real scenario/engine entry point in a later phase.
+// Entry macro for the channel-flow template.
 public class BuildTemplate1 extends StarMacro {
 
     public void execute() {
         // "-new" on the command line gives this macro a fresh, empty simulation.
         Simulation sim = getActiveSimulation();
 
-        // Confirm in the STAR output that this macro, not a hand edit, built the file.
-        sim.println("BuildTemplate1: stub macro building channel-flow-demo template.");
+        // Set up the case in two passes: build every object, then configure it.
+        new Engine(new ChannelFlowParameters()).run(sim);
 
         // Save in STAR-CCM+'s working directory. scripts/build.py sets that
         // directory to the output dir.

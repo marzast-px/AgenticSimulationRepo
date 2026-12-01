@@ -84,12 +84,16 @@ After the last feature step:
    It must not reach the default branch.
 2. Do that step like any other (agree, implement, commit message).
 3. Write the PR message from the plan file's objective, steps, and
-   decisions log. Write it before you delete the file. Use this format:
+   decisions log. Write it before you delete the file. The goal is to give
+   the reviewer context: why the changes were made, and which decisions
+   matter. Use this format:
    - **Title:** one line.
-   - **Summary:** 2-4 bullets on what and why.
-   - **Changes:** one bullet per step.
-   - **How to verify:** commands the reviewer can run.
-   - **Notes:** decisions, limits, follow-ups.
+   - **Summary:** 1-2 sentences. The main change of the PR, at a high level.
+   - **Changes:** the main code changes, each with the reason it was made.
+     Leave out documentation changes, unless they are a substantial change
+     (for example, new rules for PRs).
+   - **Testing:** how the change was tested. List the automated tests and
+     the manual checks. Say what has no automated test.
 4. Show the PR message in chat. Do not push. Do not open the PR.
 
 ## Plan file template
