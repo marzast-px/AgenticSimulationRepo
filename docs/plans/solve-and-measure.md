@@ -2,7 +2,7 @@
 
 Branch: `feature/solve-and-measure`
 Roadmap item: F2 in `IMPLEMENTATION_PLAN.md` (test case)
-Status: Steps 1, 2 and 2b done (build checks only). Next: step 3.
+Status: Steps 1, 2, 2b and 3 done. Next: step 4.
 
 ## Objective
 The built channel-flow `.sim` has a mass flow report and a pressure drop
@@ -67,19 +67,26 @@ within +-10 % of 23.7 Pa (Dean's correlation).
   - Verify (done): 29 unit tests pass (4 new). A real `build.py` run got no
     `ccmpsuite` licence, printed the note, took `ccmppower` and built the
     `.sim`.
-- [ ] **3. Add Automation**
+- [x] **3. Add Automation**
   - Changes: new `common/Automation` and
     `channel-flow-demo/ChannelFlowAutomation.java`. The sequence
-    `channel-flow-run` holds the Mesh, Run and Save blocks in that order.
-    Find the Run block class first.
-  - Verify: a scratch macro lists the sequence and its blocks.
+    `channel-flow-run` holds the Mesh, Run (`SolvePhysics`) and Save blocks in
+    that order. The case sets the Run block to solve `channel-physics` and the
+    Save block to write `simulation_solved`. `ChannelFlowContinua.NAME` is now
+    package-visible, so the case declares the continuum name once.
+  - Verify (done): the build passes. A scratch macro lists the sequence and its
+    blocks, then runs the sequence with the step limit at 5, from a different
+    working directory. Mesh ran, Run solved 5 iterations and stopped, Save
+    wrote `simulation_solved.sim`. `simulation.sim` was byte-identical after.
 - [ ] **4. Add the run macro and docs**
   - Changes: new `java-macros/runChannelFlow.java` (finds `channel-flow-run`
     by name, activates it, executes it). `CASE.md` "How to run" and
     `README.md` get the new command and a line about the new folder.
   - Verify: after a rebuild with `build.py`, run
     `starccm+ -batch java-macros/runChannelFlow.java results/channel_flow_demo/simulation.sim`.
-    It meshes, solves and saves. Gate: mass flow 0.36 kg/s, pressure drop
+    It meshes, solves and saves `results/channel_flow_demo/simulation_solved.sim`.
+    The macro needs `setSelectedWorkflow(sequence)` and `sequence.execute()`
+    (it blocks until the sequence ends). Gate: mass flow 0.36 kg/s, pressure drop
     within +-10 % of 23.7 Pa. The user re-runs and compares. If the gate
     fails, stop and discuss the mesh.
 - [ ] **5. Clean up** - remove this plan file, tick F2 in
@@ -94,16 +101,20 @@ within +-10 % of 23.7 Pa (Dean's correlation).
 - Step 2: an asymptotic criterion on the pressure drop can stop early. The
   prototype overshoots (32 Pa at iteration 500), then settles to about
   20.04 Pa from iteration 1250. Compare with a longer run.
-- Step 3: the block classes are `star.automation.MeshAutomationBlock`,
+- Step 3 (resolved): the block classes are `star.automation.MeshAutomationBlock`,
   `star.common.SolvePhysics` (the "Run" block; UI name "Solve Physics", it
   runs the solvers of the selected continuum until a stopping criterion is
   met) and `star.common.SaveSimulationAutomationBlock`. `MeshAutomationBlock`
   has no settings. `SolvePhysics` selects its continuum with
-  `getSimulationObjects()` (a `SolvePhysicsObjectManager`). The save block has
-  `setOutputPath`, `setBaseFilename` and `setPostfixMode`. Open: whether
-  `SolvePhysics` initializes the solution itself
-  (`star.automation.InitializeSolutionAutomationBlock` also exists), and what
-  the save block writes by default.
+  `getSimulationObjects().setObjects(List.of(continuum))`. Found by a smoke
+  run: `SolvePhysics` initializes the solution itself, so the sequence needs
+  no Initialize block. `sequence.execute()` blocks until the sequence ends.
+  `createSimDriverWorkflow(name)` adds a number to the name ("channel-flow-run
+  1"), so `Automation.build` sets the name again. The save block writes
+  relative to the folder of the loaded `.sim`, not the working directory. With
+  its defaults (path ".", empty base filename) it overwrites the loaded
+  `simulation.sim` and keeps a `simulation.sim~` backup. With a base filename
+  it writes `<base>.sim` in that folder.
 - Step 4: the gate can fail because of the F1 mesh guesses (four prism
   layers, default stretching and thickness). Dean's correlation has a
   Reynolds-number range still marked "to confirm" in `CASE.md`.
@@ -203,6 +214,12 @@ within +-10 % of 23.7 Pa (Dean's correlation).
   fallback prints one line, because `ccmppower` is a different licence pool.
   `build.log` keeps only the second run. Runs by hand (`starccm+ ...`) are not
   covered. The change is not part of "solve and measure": say so in the PR.
+- 2026-12-02 - The save block writes `simulation_solved.sim` next to the built
+  `simulation.sim`, and does not overwrite it. Reason: the `.sim` is a build
+  product. A run that overwrites it would make the next run start from a
+  solved state with the old iteration count, so runs would not repeat. The
+  user said "yes we want to save it" but not where. To overwrite instead,
+  remove `setBaseFilename` in `ChannelFlowAutomation`.
 - 2026-12-02 - Gate risk found early: the converged pressure drop is 20.04 Pa.
   Dean's 23.7 Pa +-10 % is 21.3 to 26.1 Pa, so this is 15.4 % low. This is a
   result of the case, not a reporting error. Decide at step 4 (stop and
