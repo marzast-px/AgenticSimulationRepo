@@ -81,6 +81,8 @@ the details.
 If STAR-CCM+ gets no licence, the script runs it again as a Power Session
 (`-power`).
 
+Run macros live in [java-macros/](java-macros/).
+
 ## Development
 
 Placeholder - guidance on using this template as a starting point for your

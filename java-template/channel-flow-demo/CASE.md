@@ -19,13 +19,13 @@ pair.
 | Mass flow | mdot = rho * U_b * H * W = 0.36 kg/s. |
 | Physics | Steady, segregated flow, constant density. Realizable k-epsilon, Two-Layer, All y+ wall treatment. |
 | Mesh | Trimmed cells, prism layers on both walls. About 10-50 k cells. |
-| Stopping | Iteration cap, and the pressure drop must be stable. |
+| Stopping | The pressure drop settles (asymptotic limit on its monitor), or the step limit is reached. |
 
 ## Outputs
-- **Mass flow monitor** on the x periodic interface. It must equal 0.36 kg/s.
-  It is a check, not a result.
-- **Pressure drop monitor**: the periodic pressure jump over Lx. This is the
-  main result.
+- **Mass flow monitor** on the downstream side of the x periodic interface
+  (`x-max`). It must equal 0.36 kg/s. It is a check, not a result.
+- **Pressure drop monitor**: the area-average pressure on `x-min` minus that
+  on `x-max`, in Pa. This is the main result. The solver stops on it.
 - **XY plot**: x-velocity against y, on a line across the channel at
   mid-length and mid-span.
 - **Scene**: plane at mid-span (z = W/2). Pressure, velocity vectors, and the
@@ -42,11 +42,16 @@ Pass band: +-10 %. This is a plausibility check, not validation. *To confirm:*
 the correlation's Reynolds-number range.
 
 ## How to run
-Build the `.sim`, then run it. The active simulation operation sequence
-meshes, solves and saves:
+Build the `.sim`, then run the macro on it. The macro runs the sequence
+`channel-flow-run`. The sequence meshes, solves until the pressure drop
+settles, and saves:
 
     python scripts/build.py java-template/channel-flow-demo/channel_flow_demo.toml
-    starccm+ -batch results/channel_flow_demo/simulation.sim
+    starccm+ -batch java-macros/runChannelFlow.java results/channel_flow_demo/simulation.sim
+
+The solved simulation is `results/channel_flow_demo/simulation_solved.sim`.
+The built `simulation.sim` does not change, so you can run it again. If
+STAR-CCM+ gets no licence, add `-power` to the `starccm+` command.
 
 ## Modules
 The engine runs them in this order. `build` creates objects. `configure` sets

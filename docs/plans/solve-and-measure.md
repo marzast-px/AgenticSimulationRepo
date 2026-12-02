@@ -2,7 +2,7 @@
 
 Branch: `feature/solve-and-measure`
 Roadmap item: F2 in `IMPLEMENTATION_PLAN.md` (test case)
-Status: Steps 1, 2, 2b and 3 done. Next: step 4.
+Status: Steps 1, 2, 2b, 3 and 4 done. The gate fails on pressure drop (-15.5 %). Open: the mesh decision. Then step 5.
 
 ## Objective
 The built channel-flow `.sim` has a mass flow report and a pressure drop
@@ -78,7 +78,7 @@ within +-10 % of 23.7 Pa (Dean's correlation).
     blocks, then runs the sequence with the step limit at 5, from a different
     working directory. Mesh ran, Run solved 5 iterations and stopped, Save
     wrote `simulation_solved.sim`. `simulation.sim` was byte-identical after.
-- [ ] **4. Add the run macro and docs**
+- [x] **4. Add the run macro and docs** (code and docs done. Gate: mass flow passes, pressure drop FAILS at -15.5 %. The mesh discussion is open, see the decisions log.)
   - Changes: new `java-macros/runChannelFlow.java` (finds `channel-flow-run`
     by name, activates it, executes it). `CASE.md` "How to run" and
     `README.md` get the new command and a line about the new folder.
@@ -220,6 +220,28 @@ within +-10 % of 23.7 Pa (Dean's correlation).
   solved state with the old iteration count, so runs would not repeat. The
   user said "yes we want to save it" but not where. To overwrite instead,
   remove `setBaseFilename` in `ChannelFlowAutomation`.
+- 2026-12-02 - Step 4 gate run (the real macro command, Power Session): the
+  sequence meshes, solves and saves in about 2 minutes. It stopped at
+  iteration 1319 (limit 3000). Mass flow 0.36000 kg/s (pass). Pressure drop
+  20.036 Pa, -15.5 % from 23.7 Pa (FAIL, band 21.3 to 26.1 Pa). Early-stop
+  test: stepping to about 3800 iterations gave 20.039 Pa (+0.018 %), so the
+  asymptotic criterion (100 samples, 0.1 %) does not stop early. Wall y+ is
+  0.57 on both walls. Wall shear stress is 3.34 Pa against Dean's 3.94 Pa.
+- 2026-12-02 - Gate diagnosis (scratch runs of the real sequence on copies,
+  only the prism layers changed, repo untouched):
+
+  | Prism layers / thickness (% of base) / stretching | Cells | Stop it. | Pressure drop | vs 23.7 Pa | y+ |
+  |---|---|---|---|---|---|
+  | 4 / 33 / 1.5 (repo mesh) | 33,600 | 1319 | 20.036 Pa | -15.5 % | 0.57 |
+  | 10 / 33 / 1.5 | - | 1343 | 20.042 Pa | -15.4 % | 0.04 |
+  | 12 / 300 / 1.5 | 45,600 | 1372 | 21.897 Pa | -7.6 % | 0.17 |
+  | 10 / 200 / 1.3 | 43,200 | 1371 | 22.261 Pa | -6.1 % | 0.69 |
+
+  More layers alone change nothing. The total thickness of the prism stack
+  matters. The repo stack is 1.67 mm thick, with a last layer of about 0.5 mm
+  next to 5 mm core cells (a jump of 10 times). The 10 / 200 / 1.3 stack is
+  10 mm thick, with a last layer of about 2.5 mm (a jump of 2 times).
+  Waiting for the user to decide what to change.
 - 2026-12-02 - Gate risk found early: the converged pressure drop is 20.04 Pa.
   Dean's 23.7 Pa +-10 % is 21.3 to 26.1 Pa, so this is 15.4 % low. This is a
   result of the case, not a reporting error. Decide at step 4 (stop and
