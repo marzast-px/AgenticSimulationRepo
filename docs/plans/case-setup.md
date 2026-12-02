@@ -2,7 +2,7 @@
 
 Branch: `feature/case-setup`
 Roadmap item: F1 in `IMPLEMENTATION_PLAN.md` (test case)
-Status: Step 4b done - continua values moved to the case. Next: step 5.
+Status: Step 5 of 7 done - regions added. Next: step 6.
 
 ## Objective
 Build a channel-flow `.sim` that is ready to mesh and solve: geometry,
@@ -62,22 +62,27 @@ mass flow, and a mesh operation. The case definition is in
     overrides `configure`, finds its continuum by name and sets density and
     viscosity. `CASE.md` modules table updated.
   - Verify: the same check macro as step 4 gives the same output.
-- [ ] **5. Add Regions**
-  - Changes: common region-from-parts and wall boundaries, plus the name
-    lookup helper. Case: two periodic interfaces (x and z). The x interface
-    uses fully developed flow with mass flow `${mdot}`. The region uses the
-    continuum by name.
-  - Verify: the check macro shows the region, two wall boundaries, two
-    periodic interfaces, and the fully developed setting with 0.36 kg/s.
-    Also check that each boundary sits where its name says (step 3 left
-    this open): a centroid report per boundary, e.g. `wall-bottom` at
-    y = 0 and `x-min` at x = 0.
+- [x] **5. Add Regions**
+  - Changes: common `Lookup` helper (name lookup with a one-line error) and
+    common `Regions` (region from a part, interfaces between named
+    boundaries, continuum by name). The wall boundaries need no code: the
+    region makes them. Case: both interfaces are periodic. The x interface
+    is fully developed flow with mass flow `${mdot}`. The case sets these
+    values in its own `configure`, like step 4b.
+  - Verify: the check macro shows the region, its continuum, two wall
+    boundaries, two periodic interfaces, and the fully developed setting
+    with 0.36 kg/s.
 - [ ] **6. Add Mesh**
   - Changes: common automated mesh operation (surface remesher, trimmer,
     prism layers). Case: base size from parameters, prism layers on walls.
   - Verify: `starccm+ -batch mesh simulation.sim` meshes without errors.
     The check macro shows the cell count (about 10-50 k) and conformal
-    periodic interfaces.
+    periodic interfaces. Also check that each boundary sits where its name
+    says (open since step 3; it needs a mesh): a centroid report per
+    boundary, e.g. `wall-bottom` at y = 0 and `x-min` at x = 0.
+    Watch for prism layers on the periodic faces. The STAR-CCM+ guide says
+    to make the upstream boundary a velocity inlet and the downstream one a
+    pressure outlet before meshing, so the prism layer mesher skips them.
 - [ ] **7. Clean up** - remove this plan file. Tick F1 in
   `IMPLEMENTATION_PLAN.md`.
 
@@ -107,8 +112,28 @@ mass flow, and a mesh operation. The case definition is in
     `Parameters` resolves unit names.
   - Expressions: `${name}` scalar, `$${name}` vector, `mag(...)`.
   - A macro compile error makes STAR-CCM+ exit with code 1.
+- Known API facts (from F1):
+  - A scratch check macro that imports `common` needs
+    `-classpath <repo>/java-template` on the `starccm+` command line.
+  - `createBoundaryInterface(b0, b1, name)` adds a number to the name
+    (`x-periodic 1`). `Regions` sets the name again.
+  - Fully developed interface: `setInterfaceType(FullyDevelopedInterface.class)`,
+    topology `PERIODIC`, flow option `MASS_FLOW_RATE`, value
+    `FullyDevelopedMassFlowRate`. Side 0 is upstream. The guide says the
+    computed pressure jump is in the interface's `Mass Flow Rate Controls`
+    value. The API for it is not checked yet (F2).
+  - A STAR-CCM+ licence failure (`Asked for 1 license ... got 0`) is a server
+    issue, not a code error. Retry later.
 
 ## Decisions log
+- 2026-12-02 - Step 5: `Regions` creates the region and the interfaces. The
+  case sets the interface values (topology, type, mass flow) in its own
+  `configure`, and calls `super.configure(sim)` first so the continuum gets
+  assigned. `Regions.build` looks up the part by name, because creating a
+  region needs the part. It relies on `Geometry` coming first in
+  `new Engine(...)`. This differs from the rule "the lookup happens in
+  `configure`" in `CLAUDE.md`. Open for the user: change that rule.
+  The face-position check moved to step 6, since step 5 has no mesh.
 - 2026-12-02 - Step 4b replaces the step 4 assumption of a constant-property
   gas. Reason: a second case (e.g. compressible ideal gas, k-omega SST) has
   no constant density to set, and continuum values are an open set. For
@@ -148,8 +173,11 @@ mass flow, and a mesh operation. The case definition is in
   F3 post-processing.
 
 ## PR notes
-- Tested: build and scratch check macro (one part, six surfaces, corner 2 =
-  [0.3, 0.1, 0.1]). Not tested: the missing-face-name error, and that each
-  face sits where its name says (checked in step 5).
+- Tested: build and scratch check macros (one part with six surfaces and
+  corner 2 = [0.3, 0.1, 0.1]; the continuum models and properties; the
+  region, its continuum, the two periodic interfaces and the 0.36 kg/s mass
+  flow; the `Lookup` error). Not tested: the missing-face-name error in
+  `BlockGeometry`, and that each face sits where its name says (checked in
+  step 6).
 - k-epsilon replaces k-omega SST from the design doc.
 - Case definition lives in `java-template/channel-flow-demo/CASE.md`.

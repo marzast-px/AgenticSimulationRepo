@@ -13,7 +13,8 @@ public class BuildTemplate1 extends StarMacro {
         new Engine(
             new ChannelFlowParameters(),
             new ChannelFlowGeometry(),
-            new ChannelFlowContinua()).run(sim);
+            new ChannelFlowContinua(),
+            new ChannelFlowRegions()).run(sim);
 
         // Save in STAR-CCM+'s working directory. scripts/build.py sets that
         // directory to the output dir.
