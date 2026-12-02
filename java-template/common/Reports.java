@@ -20,9 +20,14 @@ public class Reports implements Module {
         specs.add(new ReportSpec(name, type, false));
     }
 
-    // Declare a report with a monitor. The monitor is named "<report name> Monitor".
+    // Declare a report with a monitor. Other modules find the monitor by monitorName().
     protected void monitoredReport(String name, Class<? extends Report> type) {
         specs.add(new ReportSpec(name, type, true));
+    }
+
+    // The name of the monitor made for a report.
+    public static String monitorName(String reportName) {
+        return reportName + " Monitor";
     }
 
     // Pass 1: create each report and each monitor.
@@ -36,7 +41,7 @@ public class Reports implements Module {
             // Create its monitor.
             if (spec.hasMonitor()) {
                 ReportMonitor monitor = report.createMonitor();
-                monitor.setPresentationName(spec.name() + " Monitor");
+                monitor.setPresentationName(monitorName(spec.name()));
             }
         }
     }

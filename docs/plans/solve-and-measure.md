@@ -2,7 +2,7 @@
 
 Branch: `feature/solve-and-measure`
 Roadmap item: F2 in `IMPLEMENTATION_PLAN.md` (test case)
-Status: Step 1 written and compiled. The run check is pending (licence busy). Next: step 2.
+Status: Steps 1 and 2 done (build checks only). Next: step 3.
 
 ## Objective
 The built channel-flow `.sim` has a mass flow report and a pressure drop
@@ -35,23 +35,29 @@ within +-10 % of 23.7 Pa (Dean's correlation).
 - Claude runs the solve to check the gate. The user re-runs it to confirm.
 
 ## Steps
-- [x] **1. Add Reports** (compiled with `javac`; the run check is pending because the licence server refused every try)
+- [x] **1. Add Reports**
   - Changes: new `common/Reports` and `channel-flow-demo/ChannelFlowReports.java`.
     A mass flow report on `x-max [x-periodic]`. Two area-average pressure
     reports, one on each side of the x interface. A pressure drop expression
     report (`${PressureXMin} - ${PressureXMax}`, in Pa). A monitor for the
     mass flow and for the pressure drop.
-  - Verify: a scratch macro lists the reports and monitors, then meshes and
-    runs 1500 iterations. Mass flow 0.36000 kg/s. Pressure drop about 20 Pa
-    (the prototype gave 20.04 Pa at iteration 1500).
-- [ ] **2. Add Solver**
+  - Verify (done): the build passes. A scratch macro lists the reports, their
+    parts, units and dimensions, and the two monitors. No solve: the user asked
+    for build checks only. The prototype with the same report set gave
+    0.36000 kg/s and 20.04 Pa at iteration 1500.
+- [x] **2. Add Solver**
   - Changes: new `common/Solver` and `channel-flow-demo/ChannelFlowSolver.java`.
-    The module creates the stopping criterion from the pressure drop
-    monitor. The case sets the asymptotic limit and the iteration cap, from
-    a first test run.
-  - Verify: a scratch run stops on the criterion before the cap. Run about
-    three times longer and compare the pressure drop at the stop with the
-    longer value (tests for an early stop).
+    `Solver.build` finds the pressure drop monitor by name and creates the
+    stopping criterion from it. `Reports.monitorName()` gives the monitor
+    name, so the naming rule sits in one place. The case sets the asymptotic
+    limit (normalized, 100 samples) and the "Maximum Steps" limit in
+    `configure`. The first values are a guess and are NOT tuned yet.
+  - Verify (done): the build passes. A scratch macro lists the criteria. The
+    asymptotic criterion reads "PressureDrop Monitor" with 100 samples,
+    normalized, width 0.001. "Maximum Steps" is 3000. The early-stop test is
+    NOT done. It moves to step 4: the gate run shows the stop iteration and
+    the pressure drop. Compare the stop value with a longer run (`step(n)`
+    ignores the criteria) and tune the values if they differ.
 - [ ] **3. Add Automation**
   - Changes: new `common/Automation` and
     `channel-flow-demo/ChannelFlowAutomation.java`. The sequence
@@ -82,9 +88,13 @@ within +-10 % of 23.7 Pa (Dean's correlation).
 - Step 3: the block classes are `star.automation.MeshAutomationBlock`,
   `star.common.SolvePhysics` (the "Run" block; UI name "Solve Physics", it
   runs the solvers of the selected continuum until a stopping criterion is
-  met) and `star.common.SaveSimulationAutomationBlock`. Open: how to select
-  the continuum on `SolvePhysics`, and whether it initializes the solution
-  itself (`star.automation.InitializeSolutionAutomationBlock` also exists).
+  met) and `star.common.SaveSimulationAutomationBlock`. `MeshAutomationBlock`
+  has no settings. `SolvePhysics` selects its continuum with
+  `getSimulationObjects()` (a `SolvePhysicsObjectManager`). The save block has
+  `setOutputPath`, `setBaseFilename` and `setPostfixMode`. Open: whether
+  `SolvePhysics` initializes the solution itself
+  (`star.automation.InitializeSolutionAutomationBlock` also exists), and what
+  the save block writes by default.
 - Step 4: the gate can fail because of the F1 mesh guesses (four prism
   layers, default stretching and thickness). Dean's correlation has a
   Reynolds-number range still marked "to confirm" in `CASE.md`.
@@ -107,7 +117,12 @@ within +-10 % of 23.7 Pa (Dean's correlation).
 - Use the `starccm` MCP tools for the API: `find_api_path`,
   `search_code_examples`, `get_class`, `resolve_symbol`, `read_doc_page`.
 - A STAR-CCM+ licence failure (`Asked for 1 license ... got 0`) is a server
-  issue, not a code error. Retry later.
+  issue, not a code error. Retry later, or add `-power` to the `starccm+`
+  command to use a Power Session licence (`ccmppower`). `build.py` has no
+  option for it. For a build check, run the `build.py` command by hand with
+  `-power`:
+  `starccm+ -power -new -classpath <case folder>:<java-template> -batch
+  <case folder>/BuildTemplate1.java`.
 - `starccm+ -batch file.sim` runs the active simulation operation sequence
   only when no subcommand follows `-batch`. With a macro it does not, so the
   macro must activate and execute the sequence itself.
@@ -139,6 +154,12 @@ within +-10 % of 23.7 Pa (Dean's correlation).
     the STAR JDK (`<install>/jdk/linux-x86_64/*/bin/javac`) with every jar
     under `<install>/STAR-CCM+*/star/lib/java` on the classpath. The
     `starccm` MCP compile tools take source text, not a path.
+  - `Monitor` is in `star.base.report`. `Monitor.createIterationStoppingCriterion()`
+    is deprecated. Use `sim.getSolverStoppingCriterionManager()
+    .createIterationStoppingCriterion(monitor)`. A new simulation already has
+    a `StepStoppingCriterion` named "Maximum Steps".
+  - `iterator.step(n)` runs exactly n steps and ignores the stopping criteria.
+    `iterator.run()` and `iterator.run(n)` stop when a criterion is met.
   - A monitor stopping criterion: `monitor.createIterationStoppingCriterion()`,
     then `getCriterionOption()` set to `ASYMPTOTIC`, then
     `MonitorIterationStoppingCriterionAsymptoticType`. A report makes a
@@ -165,6 +186,10 @@ within +-10 % of 23.7 Pa (Dean's correlation).
   reports and monitors. The case sets parts, field function, definition and
   units.
 - 2026-12-02 - The mass flow report sits on `x-max`, where it is positive.
+- 2026-12-02 - The licence server refused every normal run for about 30
+  minutes. The user said not to wait, to use a `-power` session, and to check
+  only that the code builds. So steps 1 and 2 have build checks only. The
+  solve tests (the 1500-iteration run, the early-stop test) wait for step 4.
 - 2026-12-02 - Gate risk found early: the converged pressure drop is 20.04 Pa.
   Dean's 23.7 Pa +-10 % is 21.3 to 26.1 Pa, so this is 15.4 % low. This is a
   result of the case, not a reporting error. Decide at step 4 (stop and

@@ -17,7 +17,7 @@ public class ChannelFlowReports extends Reports {
     private static final String MASS_FLOW = "MassFlow";
     private static final String PRESSURE_X_MIN = "PressureXMin";
     private static final String PRESSURE_X_MAX = "PressureXMax";
-    private static final String PRESSURE_DROP = "PressureDrop";
+    static final String PRESSURE_DROP = "PressureDrop";
 
     public ChannelFlowReports() {
         monitoredReport(MASS_FLOW, MassFlowReport.class);
