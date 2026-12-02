@@ -57,8 +57,8 @@ values and links objects by name.
 | 1 | Parameters | Table API (exists) | Values: Re, U, H, Lx, W, rho, mu, mdot, mesh size |
 | 2 | Geometry | Block part with named faces | Sizes from parameters, face names |
 | 3 | Continua | Creates the continuum, enables the listed models | Model list; properties from parameters |
-| 4 | Regions | Region from parts, wall boundaries | Both periodic pairs; fully developed flow with `mdot` |
-| 5 | Mesh | Automated mesh: remesher, trimmer, prism layers | Base size, prism layer settings |
+| 4 | Regions | Region from a part, interfaces between named boundaries | Both periodic pairs; fully developed flow with `mdot` |
+| 5 | Mesh | Automated mesh operation, surface controls | Base size, prism layers, no prism layers on the periodic faces |
 | 6 | Solver | Stopping criteria | Iteration cap, which report must be stable |
 | 7 | Reports | Mass flow, pressure drop, monitors | Which interface they measure |
 | 8 | Derived parts | Line probe, plane section | Positions |
