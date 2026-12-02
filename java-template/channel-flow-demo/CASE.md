@@ -64,12 +64,12 @@ values and links objects by name.
 | 3 | Continua | Creates the continuum, enables the listed models | Model list; properties from parameters |
 | 4 | Regions | Region from a part, interfaces between named boundaries | Both periodic pairs; fully developed flow with `mdot` |
 | 5 | Mesh | Automated mesh operation, surface controls | Base size, prism layers, no prism layers on the periodic faces |
-| 6 | Solver | Stopping criteria | Iteration cap, which report must be stable |
-| 7 | Reports | Mass flow, pressure drop, monitors | Which interface they measure |
+| 6 | Reports | Reports and monitors | Mass flow on `x-max`. Pressure drop between the two x interface sides. |
+| 7 | Solver | Stopping criterion from a monitor | Asymptotic limit on the pressure drop. Step limit. |
 | 8 | Derived parts | Line probe, plane section | Positions |
 | 9 | Plots | XY plot | Velocity profile on the line |
 | 10 | Scenes | Scalar, vector and solid-surface displayers | Mid-span plane, walls |
-| 11 | Automation | Sequence Mesh -> Run -> Save, set active | - |
+| 11 | Automation | Sequence of blocks, in order | Mesh, Run (solves the channel continuum), Save (`simulation_solved`) |
 
 Modules find each other's objects by name in the STAR-CCM+ tree. The case
 declares the names. Common modules receive them as strings.

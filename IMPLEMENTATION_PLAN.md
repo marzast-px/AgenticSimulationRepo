@@ -30,7 +30,7 @@ Phase 1 (build script + stub macro) is in place. Below is what comes next.
       `Parameters` is done.
   - [x] **F1, case setup** - Geometry, Continua, Regions (periodic pairs,
         fully developed flow), Mesh.
-  - [ ] **F2, solve and measure** - Solver, Reports (mass flow, pressure drop),
+  - [x] **F2, solve and measure** - Solver, Reports (mass flow, pressure drop),
         Automation (Mesh -> Run -> Save). Gate: pressure drop within +-10 % of
         Dean's correlation.
   - [ ] **F3, post-processing** - Derived parts, XY velocity profile, mid-span
