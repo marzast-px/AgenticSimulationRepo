@@ -2,7 +2,7 @@
 
 Branch: `feature/case-setup`
 Roadmap item: F1 in `IMPLEMENTATION_PLAN.md` (test case)
-Status: Step 4 of 7 done - continua added. Next: step 5.
+Status: Step 4b done - continua values moved to the case. Next: step 5.
 
 ## Objective
 Build a channel-flow `.sim` that is ready to mesh and solve: geometry,
@@ -57,6 +57,11 @@ mass flow, and a mesh operation. The case definition is in
     Two-Layer, All y+) and gives rho and mu from `${rho}`, `${mu}`.
   - Verify: the check macro lists the enabled models and the material
     property definitions.
+- [x] **4b. Move the continuum values to the case**
+  - Changes: `Continua` takes only the name and the models. The case
+    overrides `configure`, finds its continuum by name and sets density and
+    viscosity. `CASE.md` modules table updated.
+  - Verify: the same check macro as step 4 gives the same output.
 - [ ] **5. Add Regions**
   - Changes: common region-from-parts and wall boundaries, plus the name
     lookup helper. Case: two periodic interfaces (x and z). The x interface
@@ -104,6 +109,12 @@ mass flow, and a mesh operation. The case definition is in
   - A macro compile error makes STAR-CCM+ exit with code 1.
 
 ## Decisions log
+- 2026-12-02 - Step 4b replaces the step 4 assumption of a constant-property
+  gas. Reason: a second case (e.g. compressible ideal gas, k-omega SST) has
+  no constant density to set, and continuum values are an open set. For
+  `Continua`: common creates the continuum and enables the models, the case
+  sets every value in its own `configure`. Other modules stay as planned.
+  The helper `setConstant` stays in the case until a second case needs it.
 - 2026-12-02 - Step 4: the case lists the model classes. `common/Continua`
   holds no model choice. Rejected: a fixed model set in `common/`, because
   the model choice is a case value. `Continua` assumes a constant-property
