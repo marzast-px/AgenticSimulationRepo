@@ -2,7 +2,7 @@
 
 Branch: `feature/case-setup`
 Roadmap item: F1 in `IMPLEMENTATION_PLAN.md` (test case)
-Status: Step 5 of 7 done - regions added. Next: step 6.
+Status: Step 6 of 7 done - mesh added. Next: step 7 (clean up).
 
 ## Objective
 Build a channel-flow `.sim` that is ready to mesh and solve: geometry,
@@ -72,17 +72,18 @@ mass flow, and a mesh operation. The case definition is in
   - Verify: the check macro shows the region, its continuum, two wall
     boundaries, two periodic interfaces, and the fully developed setting
     with 0.36 kg/s.
-- [ ] **6. Add Mesh**
-  - Changes: common automated mesh operation (surface remesher, trimmer,
-    prism layers). Case: base size from parameters, prism layers on walls.
+- [x] **6. Add Mesh**
+  - Changes: common `AutoMesh`: an automated mesh operation on a part, with
+    surface controls on named part surfaces. Case: base size from
+    parameters, trimmer maximum cell size 100 % of base, four prism layers,
+    and a surface control that disables prism layers on the four periodic
+    faces. The case sets these values in its own `configure`.
   - Verify: `starccm+ -batch mesh simulation.sim` meshes without errors.
-    The check macro shows the cell count (about 10-50 k) and conformal
-    periodic interfaces. Also check that each boundary sits where its name
-    says (open since step 3; it needs a mesh): a centroid report per
-    boundary, e.g. `wall-bottom` at y = 0 and `x-min` at x = 0.
-    Watch for prism layers on the periodic faces. The STAR-CCM+ guide says
-    to make the upstream boundary a velocity inlet and the downstream one a
-    pressure outlet before meshing, so the prism layer mesher skips them.
+    The check macro shows the cell count (10-50 k), base-size cells at the
+    periodic faces and prism cells at the walls (cell volume probes), 100 %
+    matched area on both interfaces after initializing the solution, and
+    each boundary centroid where its name says (closes the open item from
+    step 3).
 - [ ] **7. Clean up** - remove this plan file. Tick F1 in
   `IMPLEMENTATION_PLAN.md`.
 
@@ -124,8 +125,30 @@ mass flow, and a mesh operation. The case definition is in
     value. The API for it is not checked yet (F2).
   - A STAR-CCM+ licence failure (`Asked for 1 license ... got 0`) is a server
     issue, not a code error. Retry later.
+  - Disable prism layers on part surfaces: a surface control
+    (`getCustomMeshControls().createSurfaceControl()`), then
+    `getCustomConditions().get(PartsCustomizePrismMesh.class)
+    .getCustomPrismOptions().setSelected(PartsCustomPrismsOption.Type.DISABLE)`.
+  - Mesh checks in a scratch macro: `sim.getMeshPipelineController()
+    .generateVolumeMesh()` meshes; `ElementCountReport` counts cells; a
+    `PointPart` (`star.vis`) plus a `MaxReport` on the field function
+    `Volume` probes one cell; `AreaAverageReport` on the `Centroid`
+    component functions gives a boundary position. `starccm+ -batch mesh
+    x.sim` saves `x@meshed.sim` next to the input.
 
 ## Decisions log
+- 2026-12-02 - Step 6: with the default controls, prism layers also grow on
+  the four periodic faces (their parent boundaries are walls). The guide's
+  tip (velocity inlet / pressure outlet) is not needed. A surface control
+  with prism layers set to `DISABLE` fixes it. Without a trimmer maximum
+  cell size the core grows to 20 mm (about 5 cells across the height), so
+  the case sets it to 100 % of the base size. Mesh values (4 layers, default
+  stretching 1.5 and total thickness 33 % of base) are first guesses. By
+  Dean's estimate the first cell centre is at y+ of about 0.6. They are not
+  validated. The module is `AutoMesh` (not `Mesh`), and it follows the same
+  pattern as step 4b: `common` creates, the case sets the values.
+  `isConformal()` is false for these interfaces, so the check uses the
+  matched area instead. It needs `initializeSolution()`.
 - 2026-12-02 - Step 5: `Regions` creates the region and the interfaces. The
   case sets the interface values (topology, type, mass flow) in its own
   `configure`, and calls `super.configure(sim)` first so the continuum gets
@@ -176,8 +199,10 @@ mass flow, and a mesh operation. The case definition is in
 - Tested: build and scratch check macros (one part with six surfaces and
   corner 2 = [0.3, 0.1, 0.1]; the continuum models and properties; the
   region, its continuum, the two periodic interfaces and the 0.36 kg/s mass
-  flow; the `Lookup` error). Not tested: the missing-face-name error in
-  `BlockGeometry`, and that each face sits where its name says (checked in
-  step 6).
+  flow; the `Lookup` error; `starccm+ -batch mesh` (33 600 cells, base-size
+  cells at the periodic faces, prism cells at the walls, 100 % matched
+  interfaces, each boundary centroid at its named position)). Not tested:
+  the missing-face-name error in `BlockGeometry`. No automated tests exist.
+  The checks are scratch macros, not in the repo.
 - k-epsilon replaces k-omega SST from the design doc.
 - Case definition lives in `java-template/channel-flow-demo/CASE.md`.
