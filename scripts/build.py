@@ -15,7 +15,8 @@ The macro's folder and java-template/ are on the classpath, so a macro can
 use classes from both.
 
 STAR-CCM+ runs in the output dir. It writes simulation.sim and build.log
-there. The path to STAR-CCM+ comes from config/local.toml.
+there. The path to STAR-CCM+ comes from config/local.toml. If STAR-CCM+ gets
+no licence, the script runs it again as a Power Session (-power).
 
 Standard library only. Run it from any directory.
 """
@@ -136,17 +137,26 @@ def load_executable() -> Path:
     return executable
 
 
-def run_starccm(template: SimulationTemplate) -> int:
+def run_build(template: SimulationTemplate) -> int:
+    """Run the template's macro. With no licence, run it again as a Power Session."""
+    # First try: a normal session.
+    returncode = run_starccm(template)
+
+    # No licence: try a Power Session. Its log replaces the log of the first try.
+    if returncode != 0 and licence_refused(template):
+        print("note: STAR-CCM+ got no licence. Trying a Power Session (-power).", file=sys.stderr)
+        returncode = run_starccm(template, power=True)
+    return returncode
+
+
+def run_starccm(template: SimulationTemplate, power: bool = False) -> int:
     """Run the template's macro in STAR-CCM+. Return the exit code."""
-    # Build the command. "-new" starts an empty simulation, "-batch" runs without a GUI.
-    command = [
-        str(load_executable()),
-        "-new",
-        "-classpath",
-        template.classpath,
-        "-batch",
-        str(template.macro),
-    ]
+    # Build the command. "-power" uses a Power Session licence. "-new" starts an
+    # empty simulation, "-batch" runs without a GUI.
+    command = [str(load_executable())]
+    if power:
+        command.append("-power")
+    command += ["-new", "-classpath", template.classpath, "-batch", str(template.macro)]
 
     try:
         with template.log_path.open("w", encoding="utf-8") as log_file:
@@ -169,6 +179,12 @@ def run_starccm(template: SimulationTemplate) -> int:
             return process.wait()
     except OSError as exc:
         raise BuildError(f"cannot start STAR-CCM+: {exc}. {SETUP_HINT}") from exc
+
+
+def licence_refused(template: SimulationTemplate) -> bool:
+    """Tell whether the last run stopped because STAR-CCM+ got no licence."""
+    log = template.log_path.read_text(encoding="utf-8")
+    return "Failed to get all licenses" in log
 
 
 def check_build(template: SimulationTemplate, returncode: int) -> int:
@@ -215,7 +231,7 @@ def main(argv: list[str] | None = None) -> int:
     # Set up the template and run it. A BuildError is a setup problem.
     try:
         template = SimulationTemplate(args.input, args.output_dir)
-        returncode = run_starccm(template)
+        returncode = run_build(template)
     except BuildError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1

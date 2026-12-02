@@ -2,7 +2,7 @@
 
 Branch: `feature/solve-and-measure`
 Roadmap item: F2 in `IMPLEMENTATION_PLAN.md` (test case)
-Status: Steps 1 and 2 done (build checks only). Next: step 3.
+Status: Steps 1, 2 and 2b done (build checks only). Next: step 3.
 
 ## Objective
 The built channel-flow `.sim` has a mass flow report and a pressure drop
@@ -58,6 +58,15 @@ within +-10 % of 23.7 Pa (Dean's correlation).
     NOT done. It moves to step 4: the gate run shows the stop iteration and
     the pressure drop. Compare the stop value with a longer run (`step(n)`
     ignores the criteria) and tune the values if they differ.
+- [x] **2b. Power-session fallback in `build.py` (detour, asked by the user)**
+  - Changes: `scripts/build.py` gets `run_build()`. It runs STAR-CCM+ once.
+    If the run fails and `build.log` holds "Failed to get all licenses", it
+    prints one line and runs again with `-power`. New unit tests in
+    `tests/test_build.py`. One sentence each in the `build.py` docstring and
+    the README "Usage".
+  - Verify (done): 29 unit tests pass (4 new). A real `build.py` run got no
+    `ccmpsuite` licence, printed the note, took `ccmppower` and built the
+    `.sim`.
 - [ ] **3. Add Automation**
   - Changes: new `common/Automation` and
     `channel-flow-demo/ChannelFlowAutomation.java`. The sequence
@@ -117,12 +126,9 @@ within +-10 % of 23.7 Pa (Dean's correlation).
 - Use the `starccm` MCP tools for the API: `find_api_path`,
   `search_code_examples`, `get_class`, `resolve_symbol`, `read_doc_page`.
 - A STAR-CCM+ licence failure (`Asked for 1 license ... got 0`) is a server
-  issue, not a code error. Retry later, or add `-power` to the `starccm+`
-  command to use a Power Session licence (`ccmppower`). `build.py` has no
-  option for it. For a build check, run the `build.py` command by hand with
-  `-power`:
-  `starccm+ -power -new -classpath <case folder>:<java-template> -batch
-  <case folder>/BuildTemplate1.java`.
+  issue, not a code error. `build.py` now runs again as a Power Session
+  (`-power`, licence `ccmppower`) when the licence is refused. For a run by
+  hand, add `-power` to the `starccm+` command yourself.
 - `starccm+ -batch file.sim` runs the active simulation operation sequence
   only when no subcommand follows `-batch`. With a macro it does not, so the
   macro must activate and execute the sequence itself.
@@ -190,6 +196,13 @@ within +-10 % of 23.7 Pa (Dean's correlation).
   minutes. The user said not to wait, to use a `-power` session, and to check
   only that the code builds. So steps 1 and 2 have build checks only. The
   solve tests (the 1500-iteration run, the early-stop test) wait for step 4.
+- 2026-12-02 - Detour step 2b: `build.py` falls back to a Power Session only
+  when the licence is refused (log text "Failed to get all licenses"), not on
+  every failure. A macro error would only run twice and use the other licence
+  for nothing. No `--power` option (CLAUDE.md: no options for later). The
+  fallback prints one line, because `ccmppower` is a different licence pool.
+  `build.log` keeps only the second run. Runs by hand (`starccm+ ...`) are not
+  covered. The change is not part of "solve and measure": say so in the PR.
 - 2026-12-02 - Gate risk found early: the converged pressure drop is 20.04 Pa.
   Dean's 23.7 Pa +-10 % is 21.3 to 26.1 Pa, so this is 15.4 % low. This is a
   result of the case, not a reporting error. Decide at step 4 (stop and
