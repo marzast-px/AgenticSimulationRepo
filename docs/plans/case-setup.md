@@ -2,7 +2,7 @@
 
 Branch: `feature/case-setup`
 Roadmap item: F1 in `IMPLEMENTATION_PLAN.md` (test case)
-Status: Step 2 of 7 done - case parameters added. Next: step 3.
+Status: Step 3 of 7 done - geometry added. Next: step 4.
 
 ## Objective
 Build a channel-flow `.sim` that is ready to mesh and solve: geometry,
@@ -45,7 +45,7 @@ mass flow, and a mesh operation. The case definition is in
     `Parameters.KNOWN_KINDS` if `kg/s` does not resolve.
   - Verify: a scratch check macro opens the built `.sim` and prints the
     parameters. mdot = 0.36 kg/s, Lx = 0.3 m.
-- [ ] **3. Add Geometry**
+- [x] **3. Add Geometry**
   - Changes: common block-part module with named faces. Case: sizes from
     `${H}`, `${Lx}`, `${W}`. Faces: `wall-bottom`, `wall-top`, `x-min`,
     `x-max`, `z-min`, `z-max`.
@@ -64,6 +64,9 @@ mass flow, and a mesh operation. The case definition is in
     continuum by name.
   - Verify: the check macro shows the region, two wall boundaries, two
     periodic interfaces, and the fully developed setting with 0.36 kg/s.
+    Also check that each boundary sits where its name says (step 3 left
+    this open): a centroid report per boundary, e.g. `wall-bottom` at
+    y = 0 and `x-min` at x = 0.
 - [ ] **6. Add Mesh**
   - Changes: common automated mesh operation (surface remesher, trimmer,
     prism layers). Case: base size from parameters, prism layers on walls.
@@ -101,6 +104,13 @@ mass flow, and a mesh operation. The case definition is in
   - A macro compile error makes STAR-CCM+ exit with code 1.
 
 ## Decisions log
+- 2026-12-01 - Step 3: a `SimpleBlockPart` takes its corners as parameter
+  expressions. No 3D-CAD needed. A new block part has no surface until
+  `rebuildSimpleShapePart()` runs. `BlockGeometry` splits the surface in
+  `build` (the face getters do not depend on the corners) and sets the
+  corners in `configure`. It handles one block and sets no corner units: the
+  parameter expressions carry metres. All six face names are required, set
+  with a `Face` enum.
 - 2026-12-01 - Step 2: `H`, `Lx` and `W` go in a new "Geometry" group. The
   mesh base size is `baseSize` in a "Mesh" group, defined as `${H} / 20`.
   `kg/s` did not resolve, so `Parameters.KNOWN_KINDS` got a mass-flow kind
@@ -121,5 +131,8 @@ mass flow, and a mesh operation. The case definition is in
   F3 post-processing.
 
 ## PR notes
+- Tested: build and scratch check macro (one part, six surfaces, corner 2 =
+  [0.3, 0.1, 0.1]). Not tested: the missing-face-name error, and that each
+  face sits where its name says (checked in step 5).
 - k-epsilon replaces k-omega SST from the design doc.
 - Case definition lives in `java-template/channel-flow-demo/CASE.md`.
