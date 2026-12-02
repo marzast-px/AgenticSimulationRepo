@@ -2,7 +2,7 @@
 
 Branch: `feature/case-setup`
 Roadmap item: F1 in `IMPLEMENTATION_PLAN.md` (test case)
-Status: Step 3 of 7 done - geometry added. Next: step 4.
+Status: Step 4 of 7 done - continua added. Next: step 5.
 
 ## Objective
 Build a channel-flow `.sim` that is ready to mesh and solve: geometry,
@@ -51,10 +51,10 @@ mass flow, and a mesh operation. The case definition is in
     `x-max`, `z-min`, `z-max`.
   - Verify: the check macro shows one part with six named surfaces and the
     right size.
-- [ ] **4. Add Continua**
-  - Changes: common physics continuum: steady, segregated flow, constant
-    density, Realizable k-epsilon Two-Layer, All y+. Case: rho and mu from
-    `${rho}`, `${mu}`.
+- [x] **4. Add Continua**
+  - Changes: common constant-property gas continuum. The case lists the
+    models (steady, segregated flow, constant density, Realizable k-epsilon
+    Two-Layer, All y+) and gives rho and mu from `${rho}`, `${mu}`.
   - Verify: the check macro lists the enabled models and the material
     property definitions.
 - [ ] **5. Add Regions**
@@ -104,6 +104,12 @@ mass flow, and a mesh operation. The case definition is in
   - A macro compile error makes STAR-CCM+ exit with code 1.
 
 ## Decisions log
+- 2026-12-02 - Step 4: the case lists the model classes. `common/Continua`
+  holds no model choice. Rejected: a fixed model set in `common/`, because
+  the model choice is a case value. `Continua` assumes a constant-property
+  gas, so the list must include `SingleComponentGasModel`. STAR-CCM+ adds
+  `Gradients` and `Wall Distance` itself. One continuum per module.
+  Regions find it by the name `channel-physics`.
 - 2026-12-01 - Step 3: a `SimpleBlockPart` takes its corners as parameter
   expressions. No 3D-CAD needed. A new block part has no surface until
   `rebuildSimpleShapePart()` runs. `BlockGeometry` splits the surface in

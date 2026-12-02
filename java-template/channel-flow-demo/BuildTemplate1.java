@@ -10,7 +10,10 @@ public class BuildTemplate1 extends StarMacro {
         Simulation sim = getActiveSimulation();
 
         // Set up the case in two passes: build every object, then configure it.
-        new Engine(new ChannelFlowParameters(), new ChannelFlowGeometry()).run(sim);
+        new Engine(
+            new ChannelFlowParameters(),
+            new ChannelFlowGeometry(),
+            new ChannelFlowContinua()).run(sim);
 
         // Save in STAR-CCM+'s working directory. scripts/build.py sets that
         // directory to the output dir.
