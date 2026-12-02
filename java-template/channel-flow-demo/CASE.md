@@ -18,14 +18,14 @@ pair.
 | Flow | Bulk velocity U_b = 30 m/s along x. Re_b = 10 000, based on the full height H. |
 | Mass flow | mdot = rho * U_b * H * W = 0.36 kg/s. |
 | Physics | Steady, segregated flow, constant density. Realizable k-epsilon, Two-Layer, All y+ wall treatment. |
-| Mesh | Trimmed cells, prism layers on both walls. About 10-50 k cells. |
-| Stopping | Iteration cap, and the pressure drop must be stable. |
+| Mesh | Trimmed cells of 5 mm. Ten prism layers on both walls, a stack 10 mm thick (stretching 1.3). About 43 k cells. |
+| Stopping | The pressure drop settles (asymptotic limit on its monitor), or the step limit is reached. |
 
 ## Outputs
-- **Mass flow monitor** on the x periodic interface. It must equal 0.36 kg/s.
-  It is a check, not a result.
-- **Pressure drop monitor**: the periodic pressure jump over Lx. This is the
-  main result.
+- **Mass flow monitor** on the downstream side of the x periodic interface
+  (`x-max`). It must equal 0.36 kg/s. It is a check, not a result.
+- **Pressure drop monitor**: the area-average pressure on `x-min` minus that
+  on `x-max`, in Pa. This is the main result. The solver stops on it.
 - **XY plot**: x-velocity against y, on a line across the channel at
   mid-length and mid-span.
 - **Scene**: plane at mid-span (z = W/2). Pressure, velocity vectors, and the
@@ -42,11 +42,16 @@ Pass band: +-10 %. This is a plausibility check, not validation. *To confirm:*
 the correlation's Reynolds-number range.
 
 ## How to run
-Build the `.sim`, then run it. The active simulation operation sequence
-meshes, solves and saves:
+Build the `.sim`, then run the macro on it. The macro runs the sequence
+`channel-flow-run`. The sequence meshes, solves until the pressure drop
+settles, and saves:
 
     python scripts/build.py java-template/channel-flow-demo/channel_flow_demo.toml
-    starccm+ -batch results/channel_flow_demo/simulation.sim
+    starccm+ -batch java-macros/runChannelFlow.java results/channel_flow_demo/simulation.sim
+
+The solved simulation is `results/channel_flow_demo/simulation_solved.sim`.
+The built `simulation.sim` does not change, so you can run it again. If
+STAR-CCM+ gets no licence, add `-power` to the `starccm+` command.
 
 ## Modules
 The engine runs them in this order. `build` creates objects. `configure` sets
@@ -59,12 +64,12 @@ values and links objects by name.
 | 3 | Continua | Creates the continuum, enables the listed models | Model list; properties from parameters |
 | 4 | Regions | Region from a part, interfaces between named boundaries | Both periodic pairs; fully developed flow with `mdot` |
 | 5 | Mesh | Automated mesh operation, surface controls | Base size, prism layers, no prism layers on the periodic faces |
-| 6 | Solver | Stopping criteria | Iteration cap, which report must be stable |
-| 7 | Reports | Mass flow, pressure drop, monitors | Which interface they measure |
+| 6 | Reports | Reports and monitors | Mass flow on `x-max`. Pressure drop between the two x interface sides. |
+| 7 | Solver | Stopping criterion from a monitor | Asymptotic limit on the pressure drop. Step limit. |
 | 8 | Derived parts | Line probe, plane section | Positions |
 | 9 | Plots | XY plot | Velocity profile on the line |
 | 10 | Scenes | Scalar, vector and solid-surface displayers | Mid-span plane, walls |
-| 11 | Automation | Sequence Mesh -> Run -> Save, set active | - |
+| 11 | Automation | Sequence of blocks, in order | Mesh, Run (solves the channel continuum), Save (`simulation_solved`) |
 
 Modules find each other's objects by name in the STAR-CCM+ tree. The case
 declares the names. Common modules receive them as strings.

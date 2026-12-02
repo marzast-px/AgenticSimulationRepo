@@ -78,6 +78,10 @@ This reads the macro and the options from a TOML file. CLI options still
 override it. See the docstring in [scripts/build.py](scripts/build.py) for
 the details.
 
+If STAR-CCM+ gets no licence, the script runs it again as a Power Session
+(`-power`).
+
+Run macros live in [java-macros/](java-macros/).
 
 ## Development
 

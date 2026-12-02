@@ -224,6 +224,62 @@ class MainTests(TempDirTestCase):
         self.assertIn("build.log", err)
         self.assertIn("README.md", err)
 
+    @staticmethod
+    def no_licence_popen(commands, power_works):
+        """Fake STAR-CCM+ with no licence for a normal session. A Power Session works if power_works."""
+
+        def popen(command, cwd, **kwargs):
+            commands.append(command)
+            if "-power" in command and power_works:
+                write(Path(cwd) / "simulation.sim", "fake sim")
+                return FakeProcess(["Power Session output\n"], 0)
+            return FakeProcess(["Failed to get all licenses needed for this job\n"], 8)
+
+        return popen
+
+    def test_no_licence_runs_again_as_power_session(self):
+        commands = []
+        out = self.tmp / "out"
+        code, err = self.run_main(
+            [str(self.macro), "--output-dir", str(out)], self.no_licence_popen(commands, power_works=True)
+        )
+        self.assertEqual(code, 0)
+        self.assertEqual(len(commands), 2)
+        self.assertNotIn("-power", commands[0])
+        self.assertEqual(commands[1][1], "-power")
+        self.assertIn("Power Session", err)
+        self.assertTrue((out / "simulation.sim").is_file())
+
+    def test_log_holds_only_the_power_session_run(self):
+        out = self.tmp / "out"
+        self.run_main(
+            [str(self.macro), "--output-dir", str(out)], self.no_licence_popen([], power_works=True)
+        )
+        log = (out / "build.log").read_text(encoding="utf-8")
+        self.assertIn("Power Session output", log)
+        self.assertNotIn("Failed to get all licenses", log)
+
+    def test_no_licence_for_both_sessions_exits_two(self):
+        commands = []
+        code, err = self.run_main(
+            [str(self.macro), "--output-dir", str(self.tmp / "out")],
+            self.no_licence_popen(commands, power_works=False),
+        )
+        self.assertEqual(code, 2)
+        self.assertEqual(len(commands), 2)
+        self.assertIn("build.log", err)
+
+    def test_other_failure_does_not_try_a_power_session(self):
+        commands = []
+
+        def popen(command, cwd, **kwargs):
+            commands.append(command)
+            return FakeProcess(["macro compile error\n"], 1)
+
+        code, _ = self.run_main([str(self.macro), "--output-dir", str(self.tmp / "out")], popen)
+        self.assertEqual(code, 2)
+        self.assertEqual(len(commands), 1)
+
     def test_missing_sim_after_success_exits_two(self):
         popen = lambda command, cwd, **kwargs: FakeProcess(["ok\n"], 0)
         code, err = self.run_main([str(self.macro), "--output-dir", str(self.tmp / "out")], popen)

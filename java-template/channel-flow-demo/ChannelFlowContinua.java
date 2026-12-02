@@ -20,7 +20,7 @@ import star.turbulence.TurbulentModel;
 // Channel physics: steady, incompressible air, Realizable k-epsilon Two-Layer with All y+.
 public class ChannelFlowContinua extends Continua {
 
-    private static final String NAME = "channel-physics";
+    static final String NAME = "channel-physics";
 
     public ChannelFlowContinua() {
         continuum(NAME,
