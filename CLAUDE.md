@@ -49,7 +49,10 @@ is a build product, rebuilt on demand, never edited by hand. Phase 1 only - see
   Never the other way round.
 - A case declares its values in its own folder. Common code holds no case
   values.
-- Promote code to `common/` only when a second case needs it.
+- Put a generic module in `common/` from the start. Keep case-specific
+  settings in the case.
+- A module finds the objects of other modules by name in the STAR-CCM+
+  tree. The case declares the names. The lookup happens in `configure`.
 
 ### Writing style
 - Write at 80% of the way to ASD-STE100: short sentences, simple words, one

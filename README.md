@@ -94,5 +94,5 @@ Java code lives in [java-template/](java-template/), in three layers:
 - `engine/`: runs the modules in two passes. First every `build`, then
   every `configure`.
 
-A case uses `common/` and `engine/`. Those two never use a case. To share
-code between cases, move it from the case folder to `common/`.
+A case uses `common/` and `engine/`. Those two never use a case. Generic
+modules live in `common/`. Case-specific settings stay in the case folder.

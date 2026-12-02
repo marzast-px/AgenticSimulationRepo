@@ -25,7 +25,8 @@ public class Parameters implements Module {
         Dimensions.Builder().length(1).build(),
         Dimensions.Builder().velocity(1).build(),
         Dimensions.Builder().mass(1).length(-3).build(),
-        Dimensions.Builder().pressure(1).time(1).build());
+        Dimensions.Builder().pressure(1).time(1).build(),
+        Dimensions.Builder().mass(1).time(-1).build());
 
     private final List<ParameterSpec> specs = new ArrayList<>();
 
