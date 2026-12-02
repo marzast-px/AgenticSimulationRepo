@@ -2,7 +2,7 @@
 
 Branch: `feature/solve-and-measure`
 Roadmap item: F2 in `IMPLEMENTATION_PLAN.md` (test case)
-Status: Steps 1, 2, 2b, 3 and 4 done. The gate fails on pressure drop (-15.5 %). Open: the mesh decision. Then step 5.
+Status: Steps 1, 2, 2b, 3, 4 and 4b done. The gate passes. Next: step 5 (clean up).
 
 ## Objective
 The built channel-flow `.sim` has a mass flow report and a pressure drop
@@ -78,7 +78,7 @@ within +-10 % of 23.7 Pa (Dean's correlation).
     blocks, then runs the sequence with the step limit at 5, from a different
     working directory. Mesh ran, Run solved 5 iterations and stopped, Save
     wrote `simulation_solved.sim`. `simulation.sim` was byte-identical after.
-- [x] **4. Add the run macro and docs** (code and docs done. Gate: mass flow passes, pressure drop FAILS at -15.5 %. The mesh discussion is open, see the decisions log.)
+- [x] **4. Add the run macro and docs** (code and docs done. The first gate run failed on pressure drop at -15.5 %. Step 4b fixed it.)
   - Changes: new `java-macros/runChannelFlow.java` (finds `channel-flow-run`
     by name, activates it, executes it). `CASE.md` "How to run" and
     `README.md` get the new command and a line about the new folder.
@@ -89,6 +89,16 @@ within +-10 % of 23.7 Pa (Dean's correlation).
     (it blocks until the sequence ends). Gate: mass flow 0.36 kg/s, pressure drop
     within +-10 % of 23.7 Pa. The user re-runs and compares. If the gate
     fails, stop and discuss the mesh.
+- [x] **4b. Prism stack for the gate (the user approved option 1)**
+  - Changes: `ChannelFlowMesh` sets 10 prism layers, a stack thickness of 200 %
+    of the base size and a stretching of 1.3 (was 4 layers, 33 %, 1.5).
+    `CASE.md` mesh row gets the cell count. Reason: the last prism layer must
+    be close to the core cell size (see the decisions log).
+  - Verify (done): rebuild, then the real macro command. Gate PASSES: mass
+    flow 0.36000 kg/s, pressure drop 22.2605 Pa (-6.1 % from 23.7 Pa), stop at
+    iteration 1371. Early-stop test: about 3,900 iterations gave 22.2582 Pa
+    (-0.010 % from the stop value), so the criterion does not stop early on
+    the new mesh either. The result equals the scratch sweep (22.2605 Pa).
 - [ ] **5. Clean up** - remove this plan file, tick F2 in
   `IMPLEMENTATION_PLAN.md`, fix stale rows in the `CASE.md` modules table.
   Write the PR message before deleting this file.
@@ -241,7 +251,13 @@ within +-10 % of 23.7 Pa (Dean's correlation).
   matters. The repo stack is 1.67 mm thick, with a last layer of about 0.5 mm
   next to 5 mm core cells (a jump of 10 times). The 10 / 200 / 1.3 stack is
   10 mm thick, with a last layer of about 2.5 mm (a jump of 2 times).
-  Waiting for the user to decide what to change.
+  The user chose the 10 / 200 / 1.3 stack (step 4b). Reason: the last prism
+  layer should be close to the core cell size. This is a plausibility fix,
+  not a validation: the base size and the turbulence model were not varied.
+  The remaining -6 % is plausible bias for Realizable k-epsilon, and Dean's
+  correlation is itself approximate.
+- 2026-12-02 - Gate after step 4b: PASS (mass flow 0.36000 kg/s, pressure drop
+  22.2605 Pa, -6.1 %). Wall y+ is 0.69, 43,200 cells.
 - 2026-12-02 - Gate risk found early: the converged pressure drop is 20.04 Pa.
   Dean's 23.7 Pa +-10 % is 21.3 to 26.1 Pa, so this is 15.4 % low. This is a
   result of the case, not a reporting error. Decide at step 4 (stop and

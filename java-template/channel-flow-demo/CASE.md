@@ -18,7 +18,7 @@ pair.
 | Flow | Bulk velocity U_b = 30 m/s along x. Re_b = 10 000, based on the full height H. |
 | Mass flow | mdot = rho * U_b * H * W = 0.36 kg/s. |
 | Physics | Steady, segregated flow, constant density. Realizable k-epsilon, Two-Layer, All y+ wall treatment. |
-| Mesh | Trimmed cells, prism layers on both walls. About 10-50 k cells. |
+| Mesh | Trimmed cells of 5 mm. Ten prism layers on both walls, a stack 10 mm thick (stretching 1.3). About 43 k cells. |
 | Stopping | The pressure drop settles (asymptotic limit on its monitor), or the step limit is reached. |
 
 ## Outputs

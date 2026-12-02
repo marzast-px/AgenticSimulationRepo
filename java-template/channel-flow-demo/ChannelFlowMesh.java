@@ -10,6 +10,8 @@ import star.prismmesher.NumPrismLayers;
 import star.prismmesher.PartsCustomPrismsOption;
 import star.prismmesher.PartsCustomizePrismMesh;
 import star.prismmesher.PrismAutoMesher;
+import star.prismmesher.PrismLayerStretching;
+import star.prismmesher.PrismThickness;
 import star.resurfacer.ResurfacerAutoMesher;
 import star.trimmer.TrimmerAutoMesher;
 
@@ -34,8 +36,11 @@ public class ChannelFlowMesh extends AutoMesh {
         mesh.getDefaultValues().get(BaseSize.class).setDefinition("${baseSize}");
         mesh.getDefaultValues().get(MaximumCellSize.class).setRelativeSize(100.0);
 
-        // Prism layers: four layers on the walls.
-        mesh.getDefaultValues().get(NumPrismLayers.class).setNumLayers(4);
+        // Prism layers: ten layers on the walls. The stack is 200 % of the base size thick,
+        // so its last layer is close to the size of the core cells.
+        mesh.getDefaultValues().get(NumPrismLayers.class).setNumLayers(10);
+        mesh.getDefaultValues().get(PrismThickness.class).setRelativeSize(200.0);
+        mesh.getDefaultValues().get(PrismLayerStretching.class).setStretching(1.3);
 
         // No prism layers on the periodic faces.
         SurfaceCustomMeshControl periodicFaces = (SurfaceCustomMeshControl)
