@@ -2,7 +2,7 @@
 
 Branch: `feature/smoke-test`
 Roadmap item: "Add the smoke test" in IMPLEMENTATION_PLAN.md
-Status: Step 1 of 5 done - pytest added
+Status: Step 2 of 5 done - smoke run and property checks
 
 ## Objective
 An automated smoke test for the channel template. It runs in under a minute
@@ -45,7 +45,7 @@ test for their own case. It catches two things:
     `smoke` marker), `uv.lock`, `.venv/` in `.gitignore`.
   - Verify: `uv run pytest` passes the existing `test_build.py` tests.
     `uv run pytest -m smoke` selects no tests.
-- [ ] **2. Smoke run and property checks**
+- [x] **2. Smoke run and property checks**
   - Changes:
     - `java-template/testing/RunFacts.java` (new generic package). It
       writes `run_facts.json`: iterations, cell count, each stopping
@@ -107,6 +107,18 @@ test for their own case. It catches two things:
   step limit 1000) has 7 800 cells and stops on the pressure-drop criterion
   after 762 iterations. Mass flow is 0.36 kg/s. Pressure drop is 22.1 Pa.
   The session takes 32 s, and the build 12 s.
+
+- 2026-12-03 - Step 2 check, step limit 100: the stop-reason test fails
+  (`['Maximum Steps']`), and so do mass flow (0.374) and pressure drop
+  (195 Pa). The plan said the others pass. That was wrong: a run cut at 100
+  steps is not converged. The mesh and PNG checks pass.
+- 2026-12-03 - `pythonpath = ["."]` in `pyproject.toml`, so tests import
+  `scripts.build` from any folder. `conftest.py` repeats the licence text
+  "Failed to get all licenses" from `scripts/build.py`. It does not reuse
+  `run_starccm`, because that function is tied to `-new` and a template.
+- 2026-12-03 - The run time shows as one line in the pytest output (a
+  terminal reporter line), not with `-s`. `-s` would also print all STAR-CCM+
+  output.
 
 ## PR notes
 - Prototypes (scratchpad only): the XML summary of two builds of the same
