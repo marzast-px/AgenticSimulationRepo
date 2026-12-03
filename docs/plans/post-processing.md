@@ -2,7 +2,7 @@
 
 Branch: `feature/post-processing`
 Roadmap item: F3, post-processing (in `IMPLEMENTATION_PLAN.md`)
-Status: Step 1 of 5 done - derived parts
+Status: Step 2 of 5 done - plots
 
 ## Objective
 Add the F3 post-processing objects to the built `.sim`: a line probe, a
@@ -20,9 +20,8 @@ and F2.
 ## Approach
 - `DerivedParts`: `build` creates the line and the plane on the region.
   The case sets their positions as expressions of the parameters.
-- `Plots`: the case declares one XY plot (part, y direction, x-velocity).
-  `build` creates it from that declaration. STAR-CCM+ cannot create the
-  new plot without a data series.
+- `Plots`: `build` creates an empty XY plot. The case `configure` adds the
+  data series on the line and sets the axes (y direction, x-velocity).
 - `Scenes`: the case declares one scene with pressure, velocity vectors
   and the two walls as solid surfaces.
 - `Automation`: add an Export block after Save. It writes the scene and
@@ -37,9 +36,10 @@ and F2.
     `[${Lx}/2, ${H}, ${W}/2]`. Plane `mid-span`, normal `[0,0,1]`, origin
     `[0,0,${W}/2]`.
   - Verify: `scripts/build.py` builds the `.sim` without errors.
-- [ ] **2. Plots**
+- [x] **2. Plots**
   - Changes: `common/Plots.java`, `channel-flow-demo/ChannelFlowPlots.java`,
-    `BuildTemplate1.java`. Plot `velocity-profile`: part `profile-line`,
+    `BuildTemplate1.java`. `build` creates the empty plot
+    `velocity-profile`. `configure` adds the series on `profile-line`,
     bottom axis direction `[0,1,0]`, left axis `Velocity[i]`.
   - Verify: `scripts/build.py` builds the `.sim` without errors.
 - [ ] **3. Scenes**
@@ -60,10 +60,10 @@ and F2.
   `XYPlot`. The user wants the current framework. Its macro API is
   `@Internal` (`XyDataSeriesConfig`, `PlotAxisInput`). Tested in a
   prototype: it works.
-- 2026-12-03 - The new plot needs a data series when it is created. An
-  empty plot fails with "Unexpected size mismatch". So `Plots.build`
-  creates the plot from the case declaration. This is the one object
-  where `build` receives values.
+- 2026-12-03 - SUPERSEDED by the entry for step 2 below. First idea:
+  `createCartesian2DPlot` fails with no data series ("Unexpected size
+  mismatch"), so `build` would create the plot from the case declaration.
+  The user rejected it: `build` must not depend on case values.
 - 2026-12-03 - PNG export only, in the run sequence (the "simops"). No
   CSV. Prototype note: the Export block joins the base name and the object
   name with no separator and adds " 1" to the scene file. Step 4 sets the
@@ -78,6 +78,16 @@ and F2.
   plane at the origin. The case `configure` sets the real values and the
   line resolution (100). The input parts are a plain `List` (the API takes
   a raw `List`). A raw `NeoObjectVector` gave an unchecked warning.
+- 2026-12-03 - Step 2: `build` must not depend on case values, so
+  `Plots.build` creates an empty plot with `createPlot(type)`. That call
+  works with no data series. The case `configure` adds the series with
+  `plot.setup(...)` and sets the two axis objects, "Bottom Axis Data"
+  (mode direction, `[0,1,0]`) and "Left Axis Data" (mode scalar,
+  `Velocity` component 0). Tested on a solved copy: the CSV runs y = 0 to
+  0.1 m against `Velocity[i]`. The real build also runs the configure code.
+  `Plots` follows the `Reports` pattern: `plot(name, type)`. The series
+  is a `DataSet`, not a `NamedObject`, so the case takes it from
+  `getDataSetCollection().get(0)`. The plot has only that series.
 
 ## PR notes
 - Prototype on a solved copy of the F2 result: the line probe, plane,
