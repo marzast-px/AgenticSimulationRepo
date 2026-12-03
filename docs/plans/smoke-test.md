@@ -2,7 +2,7 @@
 
 Branch: `feature/smoke-test`
 Roadmap item: "Add the smoke test" in IMPLEMENTATION_PLAN.md
-Status: Step 2 of 5 done - smoke run and property checks
+Status: Step 3 of 5 done - setup reference check
 
 ## Objective
 An automated smoke test for the channel template. It runs in under a minute
@@ -64,7 +64,7 @@ test for their own case. It catches two things:
   - Verify: `uv run pytest -m smoke` passes in about 45 s. Set the step limit
     in the smoke macro to 100: the stop-reason test must fail and the others
     must pass. Revert the change.
-- [ ] **3. Setup reference check**
+- [x] **3. Setup reference check**
   - Changes:
     - `java-template/testing/SetupXml.java`. It writes the filtered XML
       summary, one element per line.
@@ -119,6 +119,19 @@ test for their own case. It catches two things:
 - 2026-12-03 - The run time shows as one line in the pytest output (a
   terminal reporter line), not with `-s`. `-s` would also print all STAR-CCM+
   output.
+
+- 2026-12-03 - `SetupXml` removes seven parts of STAR-CCM+'s summary:
+  the session, software and hardware headers, `Solution` (a run, not setup),
+  and the tool nodes `MaterialDatabases`, `RenderingMaterials` and
+  `Environments`. `Environments` holds paths to image files in the STAR-CCM+
+  install, so it differs between machines and versions. The reference has
+  2 327 lines (92 KB). It has no user, host or install paths.
+- 2026-12-03 - The reference is for STAR-CCM+ 2606. A new STAR-CCM+ version
+  can add or rename properties. Then the reference must be made again.
+- 2026-12-03 - Step 3 check: the reference made in one run matched a second,
+  fresh run (the output is stable). Changing the step limit in
+  `ChannelFlowSolver` from 3000 to 2500 gave a 3-line diff and the `cp`
+  command.
 
 ## PR notes
 - Prototypes (scratchpad only): the XML summary of two builds of the same

@@ -7,6 +7,7 @@ import star.common.Simulation;
 import star.common.StarMacro;
 import star.common.StepStoppingCriterion;
 import testing.RunFacts;
+import testing.SetupXml;
 
 // Smoke run of the channel-flow demo, on the built simulation. A coarse mesh and a
 // lower step limit keep the run short. The case code is not changed.
@@ -19,6 +20,9 @@ public class SmokeChannelFlow extends StarMacro {
 
     public void execute() {
         Simulation sim = getActiveSimulation();
+
+        // Write the setup as it was built, before this macro changes it.
+        SetupXml.write(sim, "setup.xml");
 
         // Make the mesh coarser: 10 cells over the channel height instead of 20.
         ScalarGlobalParameter baseSize = (ScalarGlobalParameter) Lookup.byName(
