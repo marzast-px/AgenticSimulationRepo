@@ -2,7 +2,7 @@
 
 Branch: `feature/smoke-test`
 Roadmap item: "Add the smoke test" in IMPLEMENTATION_PLAN.md
-Status: Step 3 of 5 done - setup reference check
+Status: Step 4 of 5 done - documentation
 
 ## Objective
 An automated smoke test for the channel template. It runs in under a minute
@@ -76,7 +76,7 @@ test for their own case. It catches two things:
   - Verify: the test passes. Change one value in a case module (for example
     the step limit in `ChannelFlowSolver`): the test must fail with a short
     diff. Revert the change.
-- [ ] **4. Documentation**
+- [x] **4. Documentation**
   - Changes: a Testing section in `README.md`: how to run all tests or only
     the smoke tests, when smoke tests skip, how to update the reference in a
     PR that changes the `.sim`, how to write a smoke test for your own case.
@@ -132,6 +132,14 @@ test for their own case. It catches two things:
   fresh run (the output is stable). Changing the step limit in
   `ChannelFlowSolver` from 3000 to 2500 gave a 3-line diff and the `cp`
   command.
+
+- 2026-12-03 - README: a Testing subsection in Development (after Layers,
+  not in Usage; the user asked for this), and one paragraph in Layers that
+  puts `testing/` outside the three layers. The "own case" steps say to copy
+  the macro and the test only, not `setup_reference.xml`. `CLAUDE.md` is
+  not changed in this feature (the user does the AI instructions later).
+  Without a reference, the setup test shows the first 40 lines, the line
+  count and the `cp` command.
 
 ## PR notes
 - Prototypes (scratchpad only): the XML summary of two builds of the same

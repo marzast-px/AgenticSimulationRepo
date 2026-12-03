@@ -100,3 +100,69 @@ Java code lives in [java-template/](java-template/), in three layers:
 
 A case uses `common/` and `engine/`. Those two never use a case. Generic
 modules live in `common/`. Case-specific settings stay in the case folder.
+
+`testing/` is outside these layers. It holds helpers for the test macros in
+`tests/`. The code of a case never uses it.
+
+### Testing
+
+Run the tests with [uv](https://docs.astral.sh/uv/). It installs pytest from
+[pyproject.toml](pyproject.toml). Without uv, install pytest and run `pytest`.
+
+    uv run pytest                 # all tests, about 45 s
+    uv run pytest -m "not smoke"  # no STAR-CCM+ needed, under 1 s
+    uv run pytest -m smoke        # smoke tests only
+
+There are two kinds of test:
+
+- **Unit tests** (`tests/test_build.py`) test `scripts/build.py`. They need
+  no STAR-CCM+.
+- **Smoke tests** (`tests/smoke/<case>/`) build a case, run a small version
+  of it, and check the results. They need STAR-CCM+. When STAR-CCM+ is not
+  set up, they skip. Run `uv run pytest -rs` to see the reason.
+
+A smoke test checks two things:
+
+- **The setup.** The XML setup of the built `.sim` must equal the committed
+  file `setup_reference.xml`. A change to the `.sim` that is not in the
+  reference fails the test.
+- **The behaviour.** A short run writes facts to `run_facts.json`. The test
+  checks them, for example which stopping criterion ended the run, the
+  report values, the cell count and the exported files.
+
+The files of the last run are in `results/smoke/<case>/`. They are not
+committed.
+
+#### Change the `.sim` on purpose
+
+When a change to the code changes the `.sim`, the setup test fails. It shows
+the changed lines. Read them. If the change is what you want, copy the new
+setup over the reference. The failure message has the command:
+
+    cp results/smoke/channel_flow_demo/setup.xml tests/smoke/channel_flow_demo/setup_reference.xml
+
+Commit the new reference with the code change. The reviewer then reads the
+change to the `.sim` as a diff. A new STAR-CCM+ version can also change the
+setup. The reference comes from STAR-CCM+ 2606. After an upgrade, make it
+again in the same way.
+
+#### Write a smoke test for your own case
+
+1. Copy the macro and the test from `tests/smoke/channel_flow_demo/` to
+   `tests/smoke/<your_case>/`. Do not copy `setup_reference.xml`.
+   Give the test file a unique name, for example `test_<your_case>_smoke.py`.
+2. In the macro, rename the class with the file. Change the names of the
+   parameter, the step limit and the sequence. Change what makes the run
+   small.
+3. In the test, change the case file, the output folder and the checks.
+4. Run `uv run pytest -m smoke`. The setup test fails, because there is no
+   reference. Read `setup.xml`. Then make the first reference with the
+   command in the failure message.
+
+Keep a smoke test small: about one minute and about 10 000 cells. The
+channel-flow demo takes 12 s to build and 35 s to run, with 7 800 cells.
+Run a larger case by hand.
+
+The macro and the test use two helpers from
+[java-template/testing/](java-template/testing/). `RunFacts` writes the run
+facts. `SetupXml` writes the setup XML.
