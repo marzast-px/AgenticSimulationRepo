@@ -2,7 +2,7 @@
 
 Branch: `feature/post-processing`
 Roadmap item: F3, post-processing (in `IMPLEMENTATION_PLAN.md`)
-Status: Step 3 of 5 done - scenes
+Status: Step 4 of 5 done - PNG export
 
 ## Objective
 Add the F3 post-processing objects to the built `.sim`: a line probe, a
@@ -49,9 +49,10 @@ and F2.
     vectors on `mid-span`, `wall-bottom` and `wall-top` as solid surfaces,
     and fits the camera.
   - Verify: `scripts/build.py` builds the `.sim` without errors.
-- [ ] **4. PNG export in the run sequence**
+- [x] **4. PNG export in the run sequence**
   - Changes: `ChannelFlowAutomation.java` (Export block after Save),
-    `CASE.md` (modules, outputs, how to run).
+    `CASE.md` (modules, outputs, how to run), a comment in
+    `runChannelFlow.java`.
   - Verify: `scripts/build.py` builds the `.sim` without errors. The user
     runs the macro later and checks that two PNG files appear.
 - [ ] **5. Clean up** - remove this plan file, tick F3 in
@@ -101,6 +102,15 @@ and F2.
   `Displayer.initialize()` are deprecated since 19.04 (not for removal).
   STAR-CCM+ still records them in macros, and the prototypes used them. So
   `Scenes.build` keeps them under `@SuppressWarnings("deprecation")`.
+- 2026-12-03 - Step 4: the Export block is the last block, after Save, so
+  the solved `.sim` is on disk even if the export fails. The output path
+  stays at its default. The bytecode of `ExportAutomationBlock` shows that
+  an empty path means the folder of the loaded `.sim`, and a relative path
+  is relative to that folder. So the PNG files land next to
+  `simulation_solved.sim`, as the Save block does. Postfix mode is none, and
+  the base name is `channel_flow_`. The files are
+  `channel_flow_mid-span-scene.png` and `channel_flow_velocity-profile.png`.
+  The resolution stays at the default (per scene, per plot).
 - 2026-12-03 - Step 3: the camera and the vector density are not tuned.
   There is no render in this feature, so tuning would be blind. The scene
   uses the defaults and `scene.resetCamera()` at the end of `configure`.
@@ -113,4 +123,5 @@ and F2.
   and the core cells are 5 mm.
 - Not checked in this PR (no runs): the plot with real data, the scene
   render, the camera framing (`resetCamera` runs on the unmeshed `.sim`),
-  the vector density, and the PNG export.
+  the vector density, the PNG export, and the final file names and place.
+  Prototype note: the Export block wrote both PNG files headless.

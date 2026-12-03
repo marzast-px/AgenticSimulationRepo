@@ -11,7 +11,7 @@ public class runChannelFlow extends StarMacro {
     public void execute() {
         Simulation sim = getActiveSimulation();
 
-        // Find the sequence by name. It meshes, solves and saves.
+        // Find the sequence by name. It meshes, solves, saves and exports.
         SimDriverWorkflowManager sequences = sim.get(SimDriverWorkflowManager.class);
         SimDriverWorkflow sequence = (SimDriverWorkflow) sequences.hasObject(SEQUENCE);
         if (sequence == null) {
