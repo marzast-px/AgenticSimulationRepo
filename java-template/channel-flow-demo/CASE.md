@@ -26,10 +26,12 @@ pair.
   (`x-max`). It must equal 0.36 kg/s. It is a check, not a result.
 - **Pressure drop monitor**: the area-average pressure on `x-min` minus that
   on `x-max`, in Pa. This is the main result. The solver stops on it.
-- **XY plot**: x-velocity against y, on a line across the channel at
-  mid-length and mid-span.
-- **Scene**: plane at mid-span (z = W/2). Pressure, velocity vectors, and the
-  two walls as solid surfaces.
+- **XY plot** `velocity-profile`: x-velocity against y, on the line
+  `profile-line` across the channel at mid-length and mid-span. The run
+  exports it as a PNG file.
+- **Scene** `mid-span-scene`: plane `mid-span` (z = W/2). Pressure, velocity
+  vectors, and the two walls as solid surfaces. The run exports it as a PNG
+  file.
 
 ## Sanity check
 Dean's correlation: Cf = 0.073 Re_b^-0.25 = 0.0073 at Re_b = 10 000.
@@ -44,12 +46,14 @@ the correlation's Reynolds-number range.
 ## How to run
 Build the `.sim`, then run the macro on it. The macro runs the sequence
 `channel-flow-run`. The sequence meshes, solves until the pressure drop
-settles, and saves:
+settles, saves, and exports the scene and the plot:
 
     python scripts/build.py java-template/channel-flow-demo/channel_flow_demo.toml
     starccm+ -batch java-macros/runChannelFlow.java results/channel_flow_demo/simulation.sim
 
 The solved simulation is `results/channel_flow_demo/simulation_solved.sim`.
+The two PNG files are next to it: `channel_flow_mid-span-scene.png` and
+`channel_flow_velocity-profile.png`.
 The built `simulation.sim` does not change, so you can run it again. If
 STAR-CCM+ gets no licence, add `-power` to the `starccm+` command.
 
@@ -69,7 +73,7 @@ values and links objects by name.
 | 8 | Derived parts | Line probe, plane section | Positions |
 | 9 | Plots | XY plot | Velocity profile on the line |
 | 10 | Scenes | Scalar, vector and solid-surface displayers | Mid-span plane, walls |
-| 11 | Automation | Sequence of blocks, in order | Mesh, Run (solves the channel continuum), Save (`simulation_solved`) |
+| 11 | Automation | Sequence of blocks, in order | Mesh, Run (solves the channel continuum), Save (`simulation_solved`), Export (PNG of the scene and the plot) |
 
 Modules find each other's objects by name in the STAR-CCM+ tree. The case
 declares the names. Common modules receive them as strings.
