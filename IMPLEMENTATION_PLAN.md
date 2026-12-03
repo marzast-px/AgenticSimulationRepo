@@ -39,9 +39,13 @@ Phase 1 (build script + stub macro) is in place. Below is what comes next.
       step reveals about the real engine interface, API calls, and any corrections
       to the guesses already flagged as `UNVERIFIED`/`to confirm`.
 
-- [ ] Add the smoke test (template builds on defaults, N iterations complete).
+- [x] Add the smoke test: `uv run pytest -m smoke` builds the channel, compares
+      its setup with a reference XML, runs a small version and checks the run
+      facts. See the Testing section of the README.
 - [ ] Add the first add-on, `WallYPlus`, with its on/off acceptance checks.
-- [ ] Add the regression test against `tests/reference_values/`.
+- [ ] Add the regression test: the key results of a run, checked against
+      reference data that lives outside the repo. A file in the repo holds the
+      path to the data. People run large cases by hand.
 - [ ] Add `PressureDrop` add-on and the `channel_reynolds_sweep` scenario.
 - [ ] Write the HTML comparison report script and tag `v1.0.0`.
 
