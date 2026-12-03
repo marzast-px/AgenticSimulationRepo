@@ -2,7 +2,7 @@
 
 Branch: `feature/post-processing`
 Roadmap item: F3, post-processing (in `IMPLEMENTATION_PLAN.md`)
-Status: Step 2 of 5 done - plots
+Status: Step 3 of 5 done - scenes
 
 ## Objective
 Add the F3 post-processing objects to the built `.sim`: a line probe, a
@@ -42,10 +42,12 @@ and F2.
     `velocity-profile`. `configure` adds the series on `profile-line`,
     bottom axis direction `[0,1,0]`, left axis `Velocity[i]`.
   - Verify: `scripts/build.py` builds the `.sim` without errors.
-- [ ] **3. Scenes**
+- [x] **3. Scenes**
   - Changes: `common/Scenes.java`, `channel-flow-demo/ChannelFlowScenes.java`,
-    `BuildTemplate1.java`. Scene `mid-span-scene`: pressure and velocity
-    vectors on `mid-span`, `wall-bottom` and `wall-top` as solid surfaces.
+    `BuildTemplate1.java`. `build` creates the scene `mid-span-scene` and
+    three empty displayers. `configure` sets: pressure and velocity
+    vectors on `mid-span`, `wall-bottom` and `wall-top` as solid surfaces,
+    and fits the camera.
   - Verify: `scripts/build.py` builds the `.sim` without errors.
 - [ ] **4. PNG export in the run sequence**
   - Changes: `ChannelFlowAutomation.java` (Export block after Save),
@@ -88,6 +90,20 @@ and F2.
   `Plots` follows the `Reports` pattern: `plot(name, type)`. The series
   is a `DataSet`, not a `NamedObject`, so the case takes it from
   `getDataSetCollection().get(0)`. The plot has only that series.
+- 2026-12-03 - Step 3: `Scenes` follows the same rule. The case declares
+  `scene(name)`, `scalarDisplayer`, `vectorDisplayer` and `partDisplayer`.
+  `build` creates the scene and the empty displayers. `configure` sets the
+  input parts, the field functions and the wall display. STAR-CCM+ may add
+  a number to the names, so `build` sets them again. The part displayer
+  uses `createPartDisplayer(name)`. The prototype used extra integer
+  arguments (-1, 4). The case sets the surface and outline flags itself.
+- 2026-12-03 - Step 3: `Scene.initializeAndWait()` and
+  `Displayer.initialize()` are deprecated since 19.04 (not for removal).
+  STAR-CCM+ still records them in macros, and the prototypes used them. So
+  `Scenes.build` keeps them under `@SuppressWarnings("deprecation")`.
+- 2026-12-03 - Step 3: the camera and the vector density are not tuned.
+  There is no render in this feature, so tuning would be blind. The scene
+  uses the defaults and `scene.resetCamera()` at the end of `configure`.
 
 ## PR notes
 - Prototype on a solved copy of the F2 result: the line probe, plane,
@@ -95,3 +111,6 @@ and F2.
   symmetric, 1.21 m/s at the wall and 34.7 m/s in the core.
 - The profile shows plateaus, because the line probe returns cell values
   and the core cells are 5 mm.
+- Not checked in this PR (no runs): the plot with real data, the scene
+  render, the camera framing (`resetCamera` runs on the unmeshed `.sim`),
+  the vector density, and the PNG export.
