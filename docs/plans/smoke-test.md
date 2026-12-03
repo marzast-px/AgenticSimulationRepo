@@ -2,7 +2,7 @@
 
 Branch: `feature/smoke-test`
 Roadmap item: "Add the smoke test" in IMPLEMENTATION_PLAN.md
-Status: Step 0 of 5 - plan accepted, no step done
+Status: Step 1 of 5 done - pytest added
 
 ## Objective
 An automated smoke test for the channel template. It runs in under a minute
@@ -40,7 +40,7 @@ test for their own case. It catches two things:
 - README: a Testing section.
 
 ## Steps
-- [ ] **1. Add pytest**
+- [x] **1. Add pytest**
   - Changes: `pyproject.toml` (pytest dev dependency, `tests` folder,
     `smoke` marker), `uv.lock`, `.venv/` in `.gitignore`.
   - Verify: `uv run pytest` passes the existing `test_build.py` tests.

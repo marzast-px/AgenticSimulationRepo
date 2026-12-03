@@ -1,0 +1,20 @@
+[project]
+name = "agentic-simulation-repo"
+version = "0.0.0"
+description = "STAR-CCM+ simulation-as-code template"
+requires-python = ">=3.11"
+# scripts/build.py uses the standard library only. No runtime dependencies.
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv]
+# The repo is a set of scripts, not an installable package.
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "smoke: builds and runs a small case in STAR-CCM+. Skipped when STAR-CCM+ is not set up.",
+]
