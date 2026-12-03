@@ -2,7 +2,7 @@
 
 Branch: `feature/post-processing`
 Roadmap item: F3, post-processing (in `IMPLEMENTATION_PLAN.md`)
-Status: Step 0 of 5 - plan written
+Status: Step 1 of 5 done - derived parts
 
 ## Objective
 Add the F3 post-processing objects to the built `.sim`: a line probe, a
@@ -30,7 +30,7 @@ and F2.
 - Verification in this feature is a build: `javac` and `scripts/build.py`.
 
 ## Steps
-- [ ] **1. Derived parts**
+- [x] **1. Derived parts**
   - Changes: `common/DerivedParts.java`,
     `channel-flow-demo/ChannelFlowDerivedParts.java`, `BuildTemplate1.java`.
     Line `profile-line` from `[${Lx}/2, 0, ${W}/2]` to
@@ -73,6 +73,11 @@ and F2.
   `[0.15, 0, 0.05]`.
 - 2026-12-03 - Verification is a build only. No scratch macros, no real
   runs. The user checks the results later.
+- 2026-12-03 - Step 1: STAR-CCM+ needs points and a normal to create the
+  line and the plane. `DerivedParts.build` gives a unit line and the z
+  plane at the origin. The case `configure` sets the real values and the
+  line resolution (100). The input parts are a plain `List` (the API takes
+  a raw `List`). A raw `NeoObjectVector` gave an unchecked warning.
 
 ## PR notes
 - Prototype on a solved copy of the F2 result: the line probe, plane,
